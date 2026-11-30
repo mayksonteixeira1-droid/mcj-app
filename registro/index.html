@@ -544,7 +544,7 @@
           Use o botão <strong>"Compartilhar Arquivo PDF"</strong> para enviar o arquivo PDF diretamente via WhatsApp, Microsoft Teams, E-mail ou Google Drive no seu dispositivo, ou escolha um dos atalhos abaixo:
         </p>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <div id="shareButtonsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <!-- Botão Principal: Web Share API com Anexo PDF -->
           <button type="button" onclick="shareNativePDF()" class="bg-mcj-navy hover:bg-mcj-dark text-white font-bold text-xs p-3 rounded-xl flex items-center justify-center gap-2 border-b-4 border-mcj-amber transition shadow">
             <i class="fa-solid fa-file-arrow-up text-mcj-amber text-base"></i>
@@ -890,59 +890,94 @@
     // Envia dados para o Web App via formulário HTML oculto + iframe de destino.
     // Necessário porque chamadas fetch() cross-origin (deste domínio GitHub Pages
     // para script.google.com) são bloqueadas pelo navegador mesmo em modo
-    // 'no-cors' (o Apps Script não permite POST cross-domain via fetch de forma
-    // confiável); um submit de <form> comum não é sujeito a essa restrição de
-    // CORS. Como consequência, não é possível ler a resposta do servidor aqui.
+    // 'no-cors'; um submit de <form> comum não é sujeito a essa restrição de
+    // CORS. Como consequência, não é possível ler a resposta do servidor aqui —
+    // mas o evento "load" do iframe avisa quando a resposta chegou (mesmo sem
+    // poder ler o conteúdo), o que usamos para saber quando o envio terminou.
     function enviarViaFormOculto(url, dados) {
-      const iframeName = 'drive_sink_' + Date.now();
-      const iframe = document.createElement('iframe');
-      iframe.name = iframeName;
-      iframe.style.display = 'none';
-      document.body.appendChild(iframe);
+      return new Promise((resolve) => {
+        const iframeName = 'drive_sink_' + Date.now();
+        const iframe = document.createElement('iframe');
+        iframe.name = iframeName;
+        iframe.style.display = 'none';
 
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = url;
-      form.target = iframeName;
-      form.style.display = 'none';
+        let concluido = false;
+        const finalizar = () => {
+          if (concluido) return;
+          concluido = true;
+          resolve();
+          setTimeout(() => { form.remove(); iframe.remove(); }, 1000);
+        };
 
-      Object.entries(dados).forEach(([chave, valor]) => {
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = chave;
-        input.value = valor;
-        form.appendChild(input);
+        // Dispara quando a resposta do Apps Script chega ao iframe (sucesso ou erro)
+        iframe.addEventListener('load', finalizar);
+        document.body.appendChild(iframe);
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = url;
+        form.target = iframeName;
+        form.style.display = 'none';
+
+        Object.entries(dados).forEach(([chave, valor]) => {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = chave;
+          input.value = valor;
+          form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+
+        // Rede de segurança: nunca trava o app indefinidamente caso o "load"
+        // não dispare por algum motivo (ex.: sem conexão).
+        setTimeout(finalizar, 25000);
       });
+    }
 
-      document.body.appendChild(form);
-      form.submit();
-
-      // Limpa o form/iframe depois de um tempo (não são mais necessários)
-      setTimeout(() => {
-        form.remove();
-        iframe.remove();
-      }, 15000);
+    // Habilita/desabilita os botões de compartilhamento durante o envio ao Drive.
+    // Importante no celular: tocar em "Compartilhar" aciona o Web Share API
+    // nativo, que pode suspender a aba em segundo plano e interromper o envio
+    // (multi-MB, com fotos) antes de ele terminar — por isso os botões ficam
+    // bloqueados até o envio ao Drive concluir (ou expirar o tempo de segurança).
+    function definirBotoesCompartilhamentoHabilitados(habilitado) {
+      const grid = document.getElementById('shareButtonsGrid');
+      if (!grid) return;
+      grid.querySelectorAll('button').forEach((btn) => {
+        btn.disabled = !habilitado;
+        btn.classList.toggle('opacity-50', !habilitado);
+        btn.classList.toggle('pointer-events-none', !habilitado);
+      });
     }
 
     // Envia uma cópia do PDF já gerado para o Drive (Base de Dados > PDFs Gerados),
-    // nomeado como "Solicitante_Técnico_Data.pdf". Não bloqueia o fluxo de
-    // compartilhamento: roda em segundo plano via formulário oculto (ver acima).
+    // nomeado como "Solicitante_Técnico_Data.pdf". Bloqueia os botões de
+    // compartilhamento enquanto o envio está em andamento (ver nota acima) e os
+    // libera assim que o envio termina (com sucesso, erro ou tempo esgotado).
     async function salvarPdfNoDrive(blob) {
+      definirBotoesCompartilhamentoHabilitados(false);
+      const badge = document.getElementById('pdfReadyBadge');
+      const badgeOriginal = badge ? badge.innerHTML : null;
       try {
         const d = collectFormData();
         const base64 = await blobParaBase64(blob);
         const dataFormatada = formatDateBR(d.reportDate).replace(/\//g, '-');
         const nomeEsperado = `${d.requester || ''}_${d.technician || ''}_${dataFormatada}.pdf`;
-        enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, {
+        if (badge) badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando cópia ao Drive...';
+        await enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, {
           action: 'salvarPdfApontamento',
           solicitante: d.requester || '',
           tecnico: d.technician || '',
           data: dataFormatada,
           base64: base64
         });
-        showToast(`Enviando cópia para o Drive (Base de Dados > PDFs Gerados): ${nomeEsperado}`);
+        showToast(`Cópia enviada ao Drive (Base de Dados > PDFs Gerados): ${nomeEsperado}`);
       } catch (err) {
         console.warn('Não foi possível salvar automaticamente o PDF no Drive:', err);
+      } finally {
+        if (badge && badgeOriginal) badge.innerHTML = badgeOriginal;
+        definirBotoesCompartilhamentoHabilitados(true);
       }
     }
 
@@ -2084,8 +2119,10 @@
       try {
         await buildPdfBlob();
         document.getElementById('pdfReadyBadge').innerHTML = `<i class="fa-solid fa-circle-check"></i> PDF Pronto (${generatedPdfFileName})`;
-        // Salva automaticamente uma cópia no Drive (Base de Dados > PDFs Gerados),
-        // em segundo plano, sem bloquear o compartilhamento.
+        // Salva automaticamente uma cópia no Drive (Base de Dados > PDFs Gerados).
+        // Os botões de compartilhamento ficam bloqueados até esse envio terminar
+        // (ver salvarPdfNoDrive) para não deixar o celular suspender a aba no
+        // meio do envio quando o usuário toca em "Compartilhar" cedo demais.
         salvarPdfNoDrive(generatedPdfBlob);
       } catch (e) {
         console.warn('Falha ao pré-gerar blob:', e);
