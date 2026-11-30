@@ -905,8 +905,8 @@
         ctx.clip();
       }
 
-      // Fundo azul marinho MCJ
-      ctx.fillStyle = '#1B253B';
+      // Fundo azul-acinzentado MCJ (tom exato do símbolo oficial)
+      ctx.fillStyle = '#384266';
       ctx.fillRect(0, 0, size, size);
 
       // Espaço de trabalho virtual de 240x240, escalado/centralizado conforme contentScale
@@ -914,9 +914,9 @@
       const offset = (size - 240 * u) / 2;
       const X = v => offset + v * u;
 
-      // Trilhas de circuito impresso (textura sutil atrás do emblema)
-      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
-      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      // Trilhas de circuito impresso (textura atrás do emblema, tom mais claro que o fundo)
+      ctx.strokeStyle = '#4A5578';
+      ctx.fillStyle = '#4A5578';
       ctx.lineWidth = Math.max(1, 2.5 * u);
       const traces = [
         [18, 28, 66, 28, 66, 64, 112, 64],
@@ -952,26 +952,51 @@
       ctx.fillText('M', X(52), cy);
       ctx.fillText('J', X(188), cy);
 
-      // Microchip central com C
-      const chipW = 46 * u, chipH = 86 * u;
+      // Microchip central com "C" (recortado como abertura em formato de seta,
+      // igual ao símbolo oficial, e não mais como glifo de fonte)
+      const chipW = 60 * u, chipH = 88 * u;
       const chipX = X(120) - chipW / 2, chipY = cy - chipH / 2;
 
-      const pinW = 5 * u, pinLen = 13 * u, nPins = 4;
-      const gap = (chipW - nPins * pinW) / (nPins + 1);
-      ctx.fillStyle = '#F7B519';
+      // Pinos brancos (as "bolinhas"/pontos), 4 em cima e 4 embaixo, como no original
+      const pinW = 0.14 * chipW, pinLen = 0.17 * chipH, nPins = 4;
+      const pinGap = (chipW * 0.78 - nPins * pinW) / (nPins - 1);
+      const pinsTotalW = nPins * pinW + (nPins - 1) * pinGap;
+      const pinsX0 = chipX + (chipW - pinsTotalW) / 2;
+      ctx.fillStyle = '#FFFFFF';
       for (let i = 0; i < nPins; i++) {
-        const pinX = chipX + gap * (i + 1) + pinW * i;
+        const pinX = pinsX0 + i * (pinW + pinGap);
         ctx.fillRect(pinX, chipY - pinLen, pinW, pinLen);
         ctx.fillRect(pinX, chipY + chipH, pinW, pinLen);
       }
 
+      // Corpo dourado do chip
+      const chipR = 0.15 * Math.min(chipW, chipH);
       ctx.beginPath();
-      ctx.roundRect(chipX, chipY, chipW, chipH, 7 * u);
+      ctx.roundRect(chipX, chipY, chipW, chipH, chipR);
+      ctx.fillStyle = '#F2A91B';
       ctx.fill();
 
-      ctx.fillStyle = '#131B2E';
-      ctx.font = `900 ${64 * u}px Inter, Arial, sans-serif`;
-      ctx.fillText('C', chipX + chipW / 2, chipY + chipH / 2 + 2 * u);
+      // Abertura do "C": retângulo arredondado + aba em seta apontando para a direita,
+      // preenchidos com a cor de fundo para "furar" o chip dourado
+      const insetL = 0.16 * chipW, insetR = 0.30 * chipW;
+      const insetT = 0.16 * chipH, insetB = 0.16 * chipH;
+      const hx0 = chipX + insetL, hx1 = chipX + chipW - insetR;
+      const hy0 = chipY + insetT, hy1 = chipY + chipH - insetB;
+      const holeR = 0.09 * chipH;
+      const tabHalfH = 0.145 * chipH;
+      const tabTipX = chipX + chipW - 0.08 * chipW;
+      const midY = chipY + chipH / 2;
+
+      ctx.fillStyle = '#384266';
+      ctx.beginPath();
+      ctx.roundRect(hx0, hy0, hx1 - hx0, hy1 - hy0, holeR);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(hx1 - holeR * 0.3, midY - tabHalfH);
+      ctx.lineTo(tabTipX, midY);
+      ctx.lineTo(hx1 - holeR * 0.3, midY + tabHalfH);
+      ctx.closePath();
+      ctx.fill();
 
       // Subtítulo "ELETRÔNICA INDUSTRIAL" (dourado, com espaçamento entre letras,
       // encolhido automaticamente até caber na largura disponível)
@@ -988,7 +1013,7 @@
         if (totalW <= maxW || subSize <= 9) break;
         subSize -= 0.5;
       }
-      ctx.fillStyle = '#F7B519';
+      ctx.fillStyle = '#F2A91B';
       let sx = X(120) - totalW / 2;
       const sy = X(206);
       Array.from(subText).forEach((ch, i) => {
