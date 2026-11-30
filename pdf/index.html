@@ -36,6 +36,12 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function(){});
   }
+  // Se já foi instalado e está rodando pelo ícone (modo standalone), pula direto pro painel.
+  // Se ainda está sendo aberto no navegador normal, fica na tela com o botão (pra dar tempo de instalar).
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) {
+    location.replace("https://script.google.com/macros/s/AKfycbwa_OWKdZqgh00zvHPy9A4Iwplpt9uorS9rTkG_BoZIiDRahzZw8FMVBEyRsUqwLQMt1w/exec");
+  }
 </script>
 </head>
 <body>

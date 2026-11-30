@@ -36,6 +36,12 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function(){});
   }
+  // Se já foi instalado e está rodando pelo ícone (modo standalone), pula direto pro formulário.
+  // Se ainda está sendo aberto no navegador normal, fica na tela com o botão (pra dar tempo de instalar).
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) {
+    location.replace("https://forms.gle/tnWQsFHLoDSusFGS6");
+  }
 </script>
 </head>
 <body>
