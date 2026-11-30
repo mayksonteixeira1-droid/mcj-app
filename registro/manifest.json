@@ -1,6 +1,6 @@
 {
-  "name": "Histórico de Manutenção - MCJ",
-  "short_name": "Histórico",
+  "name": "Registro de Manutenção - MCJ",
+  "short_name": "Registro",
   "start_url": "index.html",
   "scope": ".",
   "display": "standalone",
