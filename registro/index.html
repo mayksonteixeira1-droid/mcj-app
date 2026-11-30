@@ -949,12 +949,12 @@
       // Letras M e J (Branco)
       ctx.fillStyle = '#FFFFFF';
       ctx.font = `800 ${84 * u}px Inter, Arial, sans-serif`;
-      ctx.fillText('M', X(52), cy);
-      ctx.fillText('J', X(188), cy);
+      ctx.fillText('M', X(49), cy);
+      ctx.fillText('J', X(191), cy);
 
       // Microchip central com "C" (recortado como abertura em formato de seta,
       // igual ao símbolo oficial, e não mais como glifo de fonte)
-      const chipW = 60 * u, chipH = 88 * u;
+      const chipW = 68 * u, chipH = 88 * u;
       const chipX = X(120) - chipW / 2, chipY = cy - chipH / 2;
 
       // Pinos brancos (as "bolinhas"/pontos), 4 em cima e 4 embaixo, como no original
@@ -977,14 +977,16 @@
       ctx.fill();
 
       // Abertura do "C": retângulo arredondado + aba em seta apontando para a direita,
-      // preenchidos com a cor de fundo para "furar" o chip dourado
-      const insetL = 0.16 * chipW, insetR = 0.30 * chipW;
+      // preenchidos com a cor de fundo para "furar" o chip dourado. A aba precisa
+      // romper de verdade a borda direita do chip (e passar um pouco além dela),
+      // senão sobra uma tira fina de dourado que "fecha" a abertura em ícones pequenos.
+      const insetL = 0.14 * chipW, insetR = 0.22 * chipW;
       const insetT = 0.16 * chipH, insetB = 0.16 * chipH;
       const hx0 = chipX + insetL, hx1 = chipX + chipW - insetR;
       const hy0 = chipY + insetT, hy1 = chipY + chipH - insetB;
       const holeR = 0.09 * chipH;
-      const tabHalfH = 0.145 * chipH;
-      const tabTipX = chipX + chipW - 0.08 * chipW;
+      const tabHalfH = 0.185 * chipH;
+      const tabTipX = chipX + chipW + 0.03 * chipW;
       const midY = chipY + chipH / 2;
 
       ctx.fillStyle = '#384266';
