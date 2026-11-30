@@ -902,8 +902,12 @@
         iframe.style.display = 'none';
 
         let concluido = false;
+        // O primeiro "load" do iframe recém-criado é da página em branco
+        // inicial (about:blank), não da resposta do Apps Script — por isso só
+        // passa a valer depois que o formulário for de fato enviado.
+        let formEnviado = false;
         const finalizar = () => {
-          if (concluido) return;
+          if (concluido || !formEnviado) return;
           concluido = true;
           resolve();
           setTimeout(() => { form.remove(); iframe.remove(); }, 1000);
@@ -929,6 +933,7 @@
 
         document.body.appendChild(form);
         form.submit();
+        formEnviado = true;
 
         // Rede de segurança: nunca trava o app indefinidamente caso o "load"
         // não dispare por algum motivo (ex.: sem conexão).
