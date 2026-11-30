@@ -902,19 +902,25 @@
         iframe.style.display = 'none';
 
         let concluido = false;
-        // O primeiro "load" do iframe recém-criado é da página em branco
-        // inicial (about:blank), não da resposta do Apps Script — por isso só
-        // passa a valer depois que o formulário for de fato enviado.
-        let formEnviado = false;
+        // O iframe recém-criado dispara um primeiro "load" espúrio, da sua
+        // página em branco inicial (about:blank) — medido na prática, esse
+        // primeiro "load" pode disparar DEPOIS do form.submit() (a ordem não é
+        // garantida), então não dá pra distinguir pelo momento em que ocorre.
+        // A única forma confiável é contar: o 1º "load" é sempre descartado, e
+        // só o 2º (a resposta real do Apps Script) conclui o envio.
+        let totalLoads = 0;
         const finalizar = () => {
-          if (concluido || !formEnviado) return;
+          if (concluido) return;
           concluido = true;
           resolve();
           setTimeout(() => { form.remove(); iframe.remove(); }, 1000);
         };
+        const aoCarregar = () => {
+          totalLoads++;
+          if (totalLoads >= 2) finalizar();
+        };
 
-        // Dispara quando a resposta do Apps Script chega ao iframe (sucesso ou erro)
-        iframe.addEventListener('load', finalizar);
+        iframe.addEventListener('load', aoCarregar);
         document.body.appendChild(iframe);
 
         const form = document.createElement('form');
@@ -933,11 +939,12 @@
 
         document.body.appendChild(form);
         form.submit();
-        formEnviado = true;
 
-        // Rede de segurança: nunca trava o app indefinidamente caso o "load"
-        // não dispare por algum motivo (ex.: sem conexão).
-        setTimeout(finalizar, 25000);
+        // Rede de segurança: nunca trava o app indefinidamente. Generoso porque
+        // relatórios reais (com várias fotos) podem levar bem mais tempo que um
+        // teste pequeno para o Apps Script processar (medido: ~6s só pra um
+        // payload de ~400KB nos bastidores do Apps Script).
+        setTimeout(finalizar, 45000);
       });
     }
 
