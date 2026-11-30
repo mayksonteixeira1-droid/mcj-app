@@ -880,81 +880,154 @@
     };
 
     // ==================== GERAÇÃO DO LOGOTIPO MCJ EM PNG ====================
+    // Desenha o emblema completo (fundo navy + trilhas de circuito + M [chip C] J + subtítulo)
+    // num contexto de canvas já criado. `opts.rounded` controla se o fundo tem cantos
+    // arredondados (versão "any", usada na UI) ou é um quadrado cheio (versão "maskable",
+    // para o ícone adaptável do Android não cortar o conteúdo ao aplicar a máscara).
+    function drawMCJEmblem(ctx, size, opts) {
+      opts = opts || {};
+      const rounded = opts.rounded !== false;
+      const contentScale = opts.contentScale || 1;
+
+      if (rounded) {
+        const r = size * 0.175;
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(size - r, 0);
+        ctx.quadraticCurveTo(size, 0, size, r);
+        ctx.lineTo(size, size - r);
+        ctx.quadraticCurveTo(size, size, size - r, size);
+        ctx.lineTo(r, size);
+        ctx.quadraticCurveTo(0, size, 0, size - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+        ctx.clip();
+      }
+
+      // Fundo azul marinho MCJ
+      ctx.fillStyle = '#1B253B';
+      ctx.fillRect(0, 0, size, size);
+
+      // Espaço de trabalho virtual de 240x240, escalado/centralizado conforme contentScale
+      const u = (size / 240) * contentScale;
+      const offset = (size - 240 * u) / 2;
+      const X = v => offset + v * u;
+
+      // Trilhas de circuito impresso (textura sutil atrás do emblema)
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = Math.max(1, 2.5 * u);
+      const traces = [
+        [18, 28, 66, 28, 66, 64, 112, 64],
+        [222, 24, 222, 58, 194, 58, 194, 86],
+        [14, 118, 42, 118, 42, 146, 20, 146],
+        [226, 128, 198, 128, 198, 156, 226, 156],
+        [28, 196, 28, 224, 70, 224],
+        [212, 200, 212, 228, 172, 228, 172, 210],
+        [96, 14, 96, 32],
+        [144, 216, 144, 234],
+        [4, 92, 16, 92],
+        [224, 92, 236, 92]
+      ];
+      traces.forEach(pts => {
+        ctx.beginPath();
+        ctx.moveTo(X(pts[0]), X(pts[1]));
+        for (let i = 2; i < pts.length; i += 2) ctx.lineTo(X(pts[i]), X(pts[i + 1]));
+        ctx.stroke();
+        for (let i = 0; i < pts.length; i += 2) {
+          ctx.beginPath();
+          ctx.arc(X(pts[i]), X(pts[i + 1]), 3.5 * u, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      const cy = X(88);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Letras M e J (Branco)
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `800 ${84 * u}px Inter, Arial, sans-serif`;
+      ctx.fillText('M', X(52), cy);
+      ctx.fillText('J', X(188), cy);
+
+      // Microchip central com C
+      const chipW = 46 * u, chipH = 86 * u;
+      const chipX = X(120) - chipW / 2, chipY = cy - chipH / 2;
+
+      const pinW = 5 * u, pinLen = 13 * u, nPins = 4;
+      const gap = (chipW - nPins * pinW) / (nPins + 1);
+      ctx.fillStyle = '#F7B519';
+      for (let i = 0; i < nPins; i++) {
+        const pinX = chipX + gap * (i + 1) + pinW * i;
+        ctx.fillRect(pinX, chipY - pinLen, pinW, pinLen);
+        ctx.fillRect(pinX, chipY + chipH, pinW, pinLen);
+      }
+
+      ctx.beginPath();
+      ctx.roundRect(chipX, chipY, chipW, chipH, 7 * u);
+      ctx.fill();
+
+      ctx.fillStyle = '#131B2E';
+      ctx.font = `900 ${64 * u}px Inter, Arial, sans-serif`;
+      ctx.fillText('C', chipX + chipW / 2, chipY + chipH / 2 + 2 * u);
+
+      // Subtítulo "ELETRÔNICA INDUSTRIAL" (dourado, com espaçamento entre letras,
+      // encolhido automaticamente até caber na largura disponível)
+      const subText = 'ELETRÔNICA INDUSTRIAL';
+      const maxW = 206 * u;
+      let subSize = 17;
+      let widths, totalW, spacing;
+      ctx.textAlign = 'left';
+      for (;;) {
+        spacing = 2.2 * u * (subSize / 17);
+        ctx.font = `800 ${subSize * u}px Inter, Arial, sans-serif`;
+        widths = Array.from(subText).map(ch => ctx.measureText(ch).width);
+        totalW = widths.reduce((a, b) => a + b, 0) + spacing * (subText.length - 1);
+        if (totalW <= maxW || subSize <= 9) break;
+        subSize -= 0.5;
+      }
+      ctx.fillStyle = '#F7B519';
+      let sx = X(120) - totalW / 2;
+      const sy = X(206);
+      Array.from(subText).forEach((ch, i) => {
+        ctx.fillText(ch, sx, sy);
+        sx += widths[i] + spacing;
+      });
+    }
+
+    // Versão "any" (cantos arredondados, conteúdo em escala cheia) — usada nos <img> da UI
+    // (cabeçalho, cabeçalho do PDF, modal de instalação) e no favicon/apple-touch-icon.
     function generateMCJLogoDataUrl() {
       const size = 240;
       const canvas = document.createElement('canvas');
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext('2d');
+      drawMCJEmblem(ctx, size, { rounded: true, contentScale: 1 });
+      return canvas.toDataURL('image/png');
+    }
 
-      const r = 42;
-      ctx.beginPath();
-      ctx.moveTo(r, 0);
-      ctx.lineTo(size - r, 0);
-      ctx.quadraticCurveTo(size, 0, size, r);
-      ctx.lineTo(size, size - r);
-      ctx.quadraticCurveTo(size, size, size - r, size);
-      ctx.lineTo(r, size);
-      ctx.quadraticCurveTo(0, size, 0, size - r);
-      ctx.lineTo(0, r);
-      ctx.quadraticCurveTo(0, 0, r, 0);
-      ctx.closePath();
-      ctx.clip();
-
-      // Fundo azul marinho MCJ
-      ctx.fillStyle = '#1B253B';
-      ctx.fillRect(0, 0, size, size);
-
-      // Faixas horizontais amarelo âmbar
-      ctx.fillStyle = '#F7B519';
-      ctx.fillRect(0, 26, size, 24);
-      ctx.fillRect(0, size - 50, size, 24);
-
-      // Letra M (Branco)
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '800 84px Inter, Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('M', 54, 126);
-
-      // Microchip central com C
-      const chipX = 96;
-      const chipY = 76;
-      const chipW = 48;
-      const chipH = 92;
-
-      // Pinos superiores e inferiores do chip
-      ctx.fillStyle = '#F7B519';
-      for (let i = 0; i < 4; i++) {
-        const pinX = chipX + 7 + i * 10;
-        ctx.fillRect(pinX, chipY - 14, 5, 14);
-        ctx.fillRect(pinX, chipY + chipH, 5, 14);
-      }
-
-      // Corpo do microchip
-      ctx.beginPath();
-      ctx.roundRect(chipX, chipY, chipW, chipH, 8);
-      ctx.fill();
-
-      // Letra C vazada no microchip
-      ctx.fillStyle = '#131B2E';
-      ctx.font = '900 66px Inter, Arial, sans-serif';
-      ctx.fillText('C', chipX + chipW / 2, chipY + chipH / 2 + 3);
-
-      // Letra J (Branco)
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '800 84px Inter, Arial, sans-serif';
-      ctx.fillText('J', 184, 126);
-
+    // Versão "maskable" (quadrado cheio, conteúdo recuado) — usada só no ícone do manifesto
+    // PWA, para o recorte adaptável do Android (círculo/squircle) não cortar o emblema.
+    function generateMCJMaskableLogoDataUrl() {
+      const size = 240;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      drawMCJEmblem(ctx, size, { rounded: false, contentScale: 0.62 });
       return canvas.toDataURL('image/png');
     }
 
     function applyMCJLogos() {
       const logoUrl = generateMCJLogoDataUrl();
+      const maskableUrl = generateMCJMaskableLogoDataUrl();
       document.querySelectorAll('.mcj-logo-target').forEach(img => {
         img.src = logoUrl;
       });
-      setupPWAManifestAndIcons(logoUrl);
+      setupPWAManifestAndIcons(logoUrl, maskableUrl);
     }
 
     // ==================== CONFIGURAÇÃO PWA (APP NA TELA INICIAL) ====================
@@ -965,7 +1038,7 @@
       deferredInstallPrompt = e;
     });
 
-    function setupPWAManifestAndIcons(logoDataUrl) {
+    function setupPWAManifestAndIcons(logoDataUrl, maskableDataUrl) {
       const appleIcon = document.getElementById('appleTouchIconLink');
       const favicon = document.getElementById('faviconLink');
       const manifestLink = document.getElementById('pwaManifestLink');
@@ -987,7 +1060,13 @@
             src: logoDataUrl,
             sizes: '240x240',
             type: 'image/png',
-            purpose: 'any maskable'
+            purpose: 'any'
+          },
+          {
+            src: maskableDataUrl || logoDataUrl,
+            sizes: '240x240',
+            type: 'image/png',
+            purpose: 'maskable'
           }
         ]
       };
