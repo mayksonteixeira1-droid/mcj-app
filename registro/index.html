@@ -45,7 +45,7 @@
   // Se já foi instalado e está rodando pelo ícone (modo standalone), pula direto pro formulário.
   var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   if (isStandalone) {
-    location.replace("https://forms.gle/tnWQsFHLoDSusFGS6");
+    location.replace("https://script.google.com/macros/s/AKfycbwa_OWKdZqgh00zvHPy9A4Iwplpt9uorS9rTkG_BoZIiDRahzZw8FMVBEyRsUqwLQMt1w/exec?page=form");
   }
 </script>
 </head>
@@ -55,16 +55,16 @@
   <p id="subtitle">Instale como app para abrir sempre direto da tela inicial.</p>
 
   <button class="btn" id="btnInstall" style="display:none">📲 Instalar App</button>
-  <div class="status" id="status">Instalado! Abrindo o formulário...</div>
+  <div class="status" id="status">Instalado! Abrindo o app...</div>
 
-  <a class="btn-ghost" href="https://forms.gle/tnWQsFHLoDSusFGS6" id="btnOpen">Abrir formulário sem instalar</a>
+  <a class="btn-ghost" href="https://script.google.com/macros/s/AKfycbwa_OWKdZqgh00zvHPy9A4Iwplpt9uorS9rTkG_BoZIiDRahzZw8FMVBEyRsUqwLQMt1w/exec?page=form" id="btnOpen">Abrir formulário sem instalar</a>
 
   <div class="note" id="note">
     <b>No iPhone (Safari)?</b> A Apple não permite instalar com 1 toque — toque no ícone de compartilhar (▲ na barra de baixo) e escolha "Adicionar à Tela de Início".
   </div>
 
   <script>
-    var TARGET = "https://forms.gle/tnWQsFHLoDSusFGS6";
+    var TARGET = "https://script.google.com/macros/s/AKfycbwa_OWKdZqgh00zvHPy9A4Iwplpt9uorS9rTkG_BoZIiDRahzZw8FMVBEyRsUqwLQMt1w/exec?page=form";
     var deferredPrompt = null;
     var btnInstall = document.getElementById('btnInstall');
     var note = document.getElementById('note');
