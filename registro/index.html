@@ -887,27 +887,60 @@
       });
     }
 
+    // Envia dados para o Web App via formulário HTML oculto + iframe de destino.
+    // Necessário porque chamadas fetch() cross-origin (deste domínio GitHub Pages
+    // para script.google.com) são bloqueadas pelo navegador mesmo em modo
+    // 'no-cors' (o Apps Script não permite POST cross-domain via fetch de forma
+    // confiável); um submit de <form> comum não é sujeito a essa restrição de
+    // CORS. Como consequência, não é possível ler a resposta do servidor aqui.
+    function enviarViaFormOculto(url, dados) {
+      const iframeName = 'drive_sink_' + Date.now();
+      const iframe = document.createElement('iframe');
+      iframe.name = iframeName;
+      iframe.style.display = 'none';
+      document.body.appendChild(iframe);
+
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = url;
+      form.target = iframeName;
+      form.style.display = 'none';
+
+      Object.entries(dados).forEach(([chave, valor]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = chave;
+        input.value = valor;
+        form.appendChild(input);
+      });
+
+      document.body.appendChild(form);
+      form.submit();
+
+      // Limpa o form/iframe depois de um tempo (não são mais necessários)
+      setTimeout(() => {
+        form.remove();
+        iframe.remove();
+      }, 15000);
+    }
+
     // Envia uma cópia do PDF já gerado para o Drive (Base de Dados > PDFs Gerados),
     // nomeado como "Solicitante_Técnico_Data.pdf". Não bloqueia o fluxo de
-    // compartilhamento: roda em segundo plano e só avisa em caso de sucesso/erro.
+    // compartilhamento: roda em segundo plano via formulário oculto (ver acima).
     async function salvarPdfNoDrive(blob) {
       try {
         const d = collectFormData();
         const base64 = await blobParaBase64(blob);
-        const payload = {
+        const dataFormatada = formatDateBR(d.reportDate).replace(/\//g, '-');
+        const nomeEsperado = `${d.requester || ''}_${d.technician || ''}_${dataFormatada}.pdf`;
+        enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, {
           action: 'salvarPdfApontamento',
           solicitante: d.requester || '',
           tecnico: d.technician || '',
-          data: formatDateBR(d.reportDate).replace(/\//g, '-'),
+          data: dataFormatada,
           base64: base64
-        };
-        const resp = await fetch(PDF_SAVE_WEBAPP_URL, { method: 'POST', body: JSON.stringify(payload) });
-        const resultado = await resp.json();
-        if (resultado && resultado.ok) {
-          showToast(`Cópia salva no Drive (Base de Dados > PDFs Gerados): ${resultado.nomeArquivo}`);
-        } else {
-          console.warn('Falha ao salvar PDF no Drive:', resultado && resultado.erro);
-        }
+        });
+        showToast(`Enviando cópia para o Drive (Base de Dados > PDFs Gerados): ${nomeEsperado}`);
       } catch (err) {
         console.warn('Não foi possível salvar automaticamente o PDF no Drive:', err);
       }
