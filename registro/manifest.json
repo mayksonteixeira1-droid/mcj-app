@@ -1,6 +1,6 @@
 {
   "name": "MCJ Apontamento",
-  "short_name": "Apontamento",
+  "short_name": "MCJ Apontamento",
   "start_url": "index.html",
   "scope": ".",
   "display": "standalone",
