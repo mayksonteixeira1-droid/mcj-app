@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
 <title>MCJ Registro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="favicon-32.png">
@@ -11,15 +12,39 @@
 <meta name="apple-mobile-web-app-title" content="MCJ Registro">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#4A4A55">
-<meta http-equiv="refresh" content="0; url=https://forms.gle/tnWQsFHLoDSusFGS6">
 <style>
-body { font-family: Arial, sans-serif; background:#4A4A55; color:#fff; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:#4A4A55;color:#fff;
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:28px;text-align:center;
+  }
+  img.icon{width:84px;height:84px;border-radius:20px;margin-bottom:18px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  h1{font-size:1.15rem;margin:0 0 6px}
+  p{font-size:.85rem;color:#d7d9e0;margin:0 0 24px;max-width:320px;line-height:1.5}
+  .btn{
+    display:inline-block;background:#f5ae34;color:#1c2430;font-weight:700;
+    padding:14px 28px;border-radius:12px;text-decoration:none;font-size:.95rem;
+    box-shadow:0 4px 14px rgba(0,0,0,.25);
+  }
+  .note{margin-top:26px;font-size:.74rem;color:#b9bbc5;max-width:300px;line-height:1.5;border-top:1px solid rgba(255,255,255,.15);padding-top:16px}
+  .note b{color:#f5ae34}
 </style>
 <script>
-location.replace("https://forms.gle/tnWQsFHLoDSusFGS6");
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
 </script>
 </head>
 <body>
-<p>Abrindo Registro de Atividades MCJ...</p>
+  <img class="icon" src="icon-192-maskable.png" alt="MCJ">
+  <h1>Registro de Atividades &middot; MCJ</h1>
+  <p>Toque no botão abaixo para abrir o formulário e lançar sua atividade.</p>
+  <a class="btn" href="https://forms.gle/tnWQsFHLoDSusFGS6">Abrir formulário</a>
+  <div class="note">
+    <b>Quer instalar como app?</b> Antes de tocar no botão acima, toque no menu (⋮ ou compartilhar) do navegador e escolha "Adicionar à tela de início" — assim o ícone MCJ fica salvo no seu celular.
+  </div>
 </body>
 </html>
