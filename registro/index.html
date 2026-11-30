@@ -873,6 +873,46 @@
     let generatedPdfBlob = null;
     let generatedPdfFileName = 'Relatorio_Manutencao_MCJ.pdf';
 
+    // URL do Web App (Apps Script) que salva uma cópia do PDF gerado direto em
+    // Meu Drive > Base de Dados > PDFs Gerados, no padrão de nome já usado
+    // anteriormente (Solicitante_Técnico_Data).
+    const PDF_SAVE_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwa_OWKdZqgh00zvHPy9A4Iwplpt9uorS9rTkG_BoZIiDRahzZw8FMVBEyRsUqwLQMt1w/exec';
+
+    function blobParaBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(String(reader.result).split(',')[1] || '');
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // Envia uma cópia do PDF já gerado para o Drive (Base de Dados > PDFs Gerados),
+    // nomeado como "Solicitante_Técnico_Data.pdf". Não bloqueia o fluxo de
+    // compartilhamento: roda em segundo plano e só avisa em caso de sucesso/erro.
+    async function salvarPdfNoDrive(blob) {
+      try {
+        const d = collectFormData();
+        const base64 = await blobParaBase64(blob);
+        const payload = {
+          action: 'salvarPdfApontamento',
+          solicitante: d.requester || '',
+          tecnico: d.technician || '',
+          data: formatDateBR(d.reportDate).replace(/\//g, '-'),
+          base64: base64
+        };
+        const resp = await fetch(PDF_SAVE_WEBAPP_URL, { method: 'POST', body: JSON.stringify(payload) });
+        const resultado = await resp.json();
+        if (resultado && resultado.ok) {
+          showToast(`Cópia salva no Drive (Base de Dados > PDFs Gerados): ${resultado.nomeArquivo}`);
+        } else {
+          console.warn('Falha ao salvar PDF no Drive:', resultado && resultado.erro);
+        }
+      } catch (err) {
+        console.warn('Não foi possível salvar automaticamente o PDF no Drive:', err);
+      }
+    }
+
     // Estado dos pads de assinatura
     const signaturePads = {
       tech: { canvas: null, ctx: null, drawing: false, hasStrokes: false },
@@ -2011,6 +2051,9 @@
       try {
         await buildPdfBlob();
         document.getElementById('pdfReadyBadge').innerHTML = `<i class="fa-solid fa-circle-check"></i> PDF Pronto (${generatedPdfFileName})`;
+        // Salva automaticamente uma cópia no Drive (Base de Dados > PDFs Gerados),
+        // em segundo plano, sem bloquear o compartilhamento.
+        salvarPdfNoDrive(generatedPdfBlob);
       } catch (e) {
         console.warn('Falha ao pré-gerar blob:', e);
       }
