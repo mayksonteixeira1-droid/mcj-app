@@ -205,6 +205,14 @@
           <span>Salvo localmente</span>
         </span>
 
+        <!-- Indicador de conectividade: o app funciona 100% offline para preencher
+             e salvar localmente; isto só avisa quando o envio ao Drive precisará
+             esperar a conexão voltar. -->
+        <span id="connectivityIndicator" class="text-xs bg-mcj-dark/80 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 border">
+          <i class="fa-solid fa-circle text-[7px]"></i>
+          <span id="connectivityIndicatorText">Verificando conexão...</span>
+        </span>
+
         <button type="button" onclick="fillExampleData()" class="text-xs sm:text-sm bg-slate-700/80 hover:bg-slate-600 text-white font-medium px-3 py-2 rounded-lg transition flex items-center gap-1.5 border border-slate-600" title="Preencher com dados de exemplo">
           <i class="fa-solid fa-wand-magic-sparkles text-mcj-amber"></i>
           <span class="hidden sm:inline">Exemplo</span>
@@ -220,6 +228,21 @@
 
   <!-- ==================== CONTEÚDO PRINCIPAL (FORMULÁRIO DE CAMPO) ==================== -->
   <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-6 py-6 space-y-5 no-print">
+
+    <!-- Banner de relatórios aguardando sincronização com o Drive (offline ou
+         falha anterior). Fica escondido quando a fila está vazia. O app tenta
+         sincronizar sozinho assim que a conexão voltar; este botão é a forma
+         garantida de forçar o envio (precisa de um toque real para não ser
+         bloqueado como pop-up pelo navegador). -->
+    <div id="syncQueueBanner" class="hidden bg-amber-50 border-2 border-amber-300 text-amber-900 rounded-2xl p-3.5 flex items-center justify-between gap-3 flex-wrap">
+      <span class="text-xs sm:text-sm font-semibold flex items-center gap-2">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+        <span id="syncQueueCount">0</span> relatório(s) aguardando envio ao Drive — serão enviados automaticamente quando a internet voltar.
+      </span>
+      <button type="button" id="syncQueueButton" onclick="sincronizarFilaManual()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-2 shrink-0">
+        <i class="fa-solid fa-rotate"></i> Sincronizar agora
+      </button>
+    </div>
 
     <!-- Banner de Controle / Metadados do Relatório -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -393,7 +416,8 @@
             <div class="bg-white border border-slate-300 rounded-xl overflow-hidden">
               <canvas id="techSignatureCanvas" class="signature-pad w-full h-32 block"></canvas>
             </div>
-            <input type="text" id="techSignName" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Nome legível do técnico">
+            <input type="text" id="techSignName" readonly class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-100 text-slate-600 cursor-not-allowed focus:outline-none" placeholder="Preenchido automaticamente com o Técnico Responsável (seção 1)">
+            <p class="text-[10px] text-slate-400 flex items-center gap-1"><i class="fa-solid fa-lock text-[9px]"></i> Nome preenchido automaticamente a partir da seção 1 — toque no quadro acima apenas para assinar.</p>
           </div>
 
           <!-- Assinatura 2: Cliente (opcional) -->
@@ -409,7 +433,8 @@
             <div class="bg-white border border-slate-300 rounded-xl overflow-hidden">
               <canvas id="clientSignatureCanvas" class="signature-pad w-full h-32 block"></canvas>
             </div>
-            <input type="text" id="clientSignName" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Nome legível do cliente">
+            <input type="text" id="clientSignName" readonly class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-100 text-slate-600 cursor-not-allowed focus:outline-none" placeholder="Preenchido automaticamente com o Cliente/Solicitante (seção 1)">
+            <p class="text-[10px] text-slate-400 flex items-center gap-1"><i class="fa-solid fa-lock text-[9px]"></i> Nome preenchido automaticamente a partir da seção 1 — toque no quadro acima apenas para assinar.</p>
           </div>
         </div>
       </div>
@@ -449,23 +474,9 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="downloadPDF()" class="bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow">
-            <i class="fa-solid fa-download"></i> Baixar PDF
-          </button>
-
-          <button type="button" onclick="openShareDrawer()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow">
-            <i class="fa-solid fa-share-nodes"></i> Compartilhar
-          </button>
-
-          <button type="button" onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition flex items-center gap-2">
-            <i class="fa-solid fa-print"></i> Imprimir
-          </button>
-
-          <button type="button" onclick="closePreviewModal()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
-            <i class="fa-solid fa-xmark"></i> Fechar
-          </button>
-        </div>
+        <button type="button" onclick="closePreviewModal()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shrink-0">
+          <i class="fa-solid fa-xmark"></i> Fechar
+        </button>
       </div>
 
       <!-- PAINEL DE COMPARTILHAMENTO EXTERNO -->
@@ -656,6 +667,21 @@
 
         </div>
       </div>
+
+      <!-- BARRA DE AÇÕES NO RODAPÉ DO MODAL (fixa no canto inferior, fácil de alcançar no celular) -->
+      <div class="sticky bottom-2 z-50 bg-mcj-navy/95 backdrop-blur-md text-white p-3 rounded-2xl shadow-2xl border-2 border-mcj-amber no-print flex flex-wrap items-center justify-center gap-2.5">
+        <button type="button" onclick="downloadPDF()" class="bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow">
+          <i class="fa-solid fa-download"></i> Baixar PDF
+        </button>
+
+        <button type="button" onclick="openShareDrawer()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow">
+          <i class="fa-solid fa-share-nodes"></i> Compartilhar
+        </button>
+
+        <button type="button" onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition flex items-center gap-2">
+          <i class="fa-solid fa-print"></i> Imprimir
+        </button>
+      </div>
     </div>
   </div>
 
@@ -724,6 +750,150 @@
   <script>
     // Chave de armazenamento local (v2: estrutura de campos simplificada em 01/12)
     const STORAGE_KEY = 'mcj_maintenance_report_v2';
+
+    // ==================== FILA DE SINCRONIZAÇÃO OFFLINE (01/12, tarde) ====================
+    // O app já funciona 100% offline para preencher/gerar o relatório (tudo em
+    // localStorage); o único passo que precisa de internet é o envio ao Drive
+    // + planilha. Esta fila garante que, sem conexão, o relatório não se perde:
+    // fica salvo aqui até ser enviado, e o app tenta sozinho assim que a
+    // conexão voltar (evento "online"). Importante: a tentativa automática usa
+    // só o iframe oculto (nunca window.open, que exige um clique real do
+    // usuário e seria bloqueado como pop-up fora de um clique) — por isso é
+    // "melhor esforço" (o mesmo iframe já teve restrição de enquadramento
+    // confirmada em alguns aparelhos, ver "Bug 1" nas notas do projeto). O
+    // botão "Sincronizar agora" no banner continua sendo a forma garantida de
+    // enviar, pois é acionado por um toque real do usuário.
+    const SYNC_QUEUE_KEY = 'mcj_sync_queue_v1';
+
+    function getSyncQueue() {
+      try {
+        const raw = localStorage.getItem(SYNC_QUEUE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        console.error('Fila de sincronização corrompida, reiniciando:', e);
+        return [];
+      }
+    }
+
+    function saveSyncQueue(queue) {
+      try {
+        localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(queue));
+      } catch (e) {
+        console.error('Não foi possível salvar a fila de sincronização:', e);
+      }
+      updateSyncQueueBanner();
+    }
+
+    function addToSyncQueue(dados, reportLabel) {
+      const queue = getSyncQueue();
+      const item = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        createdAt: new Date().toISOString(),
+        reportLabel: reportLabel || 'Relatório MCJ',
+        dados
+      };
+      queue.push(item);
+      saveSyncQueue(queue);
+      return item.id;
+    }
+
+    function removeFromSyncQueue(id) {
+      saveSyncQueue(getSyncQueue().filter(item => item.id !== id));
+    }
+
+    function updateSyncQueueBanner() {
+      const banner = document.getElementById('syncQueueBanner');
+      const countEl = document.getElementById('syncQueueCount');
+      if (!banner || !countEl) return;
+      const total = getSyncQueue().length;
+      countEl.textContent = String(total);
+      banner.classList.toggle('hidden', total === 0);
+    }
+
+    // Envia um item específico da fila (reenvio não precisa do Blob original
+    // em memória — o payload completo, incluindo o PDF em base64, já está
+    // guardado no próprio item). Remove da fila ao final da tentativa, no
+    // mesmo espírito "otimista" já usado no restante do app (não há como
+    // confirmar com certeza o sucesso no servidor, ver enviarViaFormOculto).
+    async function sincronizarItemDaFila(item, popupExistente) {
+      try {
+        await enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, item.dados, popupExistente || null);
+      } finally {
+        removeFromSyncQueue(item.id);
+      }
+    }
+
+    let sincronizandoAutomaticamente = false;
+
+    // Tentativa automática ao reconectar — melhor esforço, sem pop-up (ver nota
+    // acima). Chamada no evento "online" e uma vez ao carregar o app.
+    async function tentarSincronizacaoAutomatica() {
+      if (sincronizandoAutomaticamente || !navigator.onLine) return;
+      const queue = getSyncQueue();
+      if (queue.length === 0) return;
+      sincronizandoAutomaticamente = true;
+      try {
+        for (const item of queue) {
+          await sincronizarItemDaFila(item, null);
+        }
+        if (getSyncQueue().length === 0) {
+          showToast('Relatório(s) pendente(s) sincronizado(s) automaticamente com o Drive.');
+        }
+      } finally {
+        sincronizandoAutomaticamente = false;
+      }
+    }
+
+    // Sincronização manual — disparada por um toque real do usuário no botão
+    // do banner, então PODE abrir janelas de verdade (window.open) para cada
+    // item, com a mesma garantia de confiabilidade já comprovada no envio
+    // normal. Abre todas as janelas de forma síncrona ANTES de qualquer
+    // "await" (mesma regra de abrirJanelaSalvamentoDrive) para que nenhuma
+    // seja bloqueada como pop-up.
+    async function sincronizarFilaManual() {
+      if (!navigator.onLine) {
+        showToast('Sem conexão com a internet agora. Tente novamente quando estiver online.', true);
+        return;
+      }
+      const queue = getSyncQueue();
+      if (queue.length === 0) return;
+
+      const popups = queue.map(() => abrirJanelaSalvamentoDrive());
+      const btn = document.getElementById('syncQueueButton');
+      if (btn) { btn.disabled = true; btn.classList.add('opacity-50', 'pointer-events-none'); }
+
+      for (let i = 0; i < queue.length; i++) {
+        await sincronizarItemDaFila(queue[i], popups[i]);
+      }
+
+      if (btn) { btn.disabled = false; btn.classList.remove('opacity-50', 'pointer-events-none'); }
+      showToast('Sincronização concluída. Confira o Drive em alguns instantes.');
+    }
+
+    // Indicador visual de conectividade no cabeçalho (o preenchimento/salvamento
+    // local continua funcionando normalmente offline; isto só avisa sobre o
+    // envio ao Drive).
+    function atualizarIndicadorConectividade() {
+      const el = document.getElementById('connectivityIndicator');
+      const text = document.getElementById('connectivityIndicatorText');
+      if (!el || !text) return;
+      if (navigator.onLine) {
+        el.className = 'text-xs bg-mcj-dark/80 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 border border-emerald-500/30 text-emerald-400';
+        text.textContent = 'Online';
+      } else {
+        el.className = 'text-xs bg-mcj-dark/80 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 border border-rose-500/40 text-rose-300';
+        text.textContent = 'Offline (dados seguem salvos no aparelho)';
+      }
+    }
+
+    window.addEventListener('online', () => {
+      atualizarIndicadorConectividade();
+      if (getSyncQueue().length > 0) {
+        showToast('Conexão restabelecida — sincronizando pendências...');
+      }
+      tentarSincronizacaoAutomatica();
+    });
+    window.addEventListener('offline', atualizarIndicadorConectividade);
 
     // Estado global em memória para fotos e PDF gerado.
     // Fotos agora são uma lista única e flexível (sem categorias fixas obrigatórias):
@@ -931,6 +1101,13 @@
         box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-rose-50 border border-rose-200 text-rose-900';
         text.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Não foi possível confirmar o salvamento no Drive' + (detalhe ? ` (${escapeHtml(detalhe)})` : '') + '. O relatório pode ser compartilhado normalmente mesmo assim.';
         retryBtn.classList.remove('hidden');
+      } else if (estado === 'offline') {
+        // Desde 01/12 (tarde): sem internet, o relatório fica salvo na fila
+        // local (ver syncQueueBanner) e é enviado automaticamente quando a
+        // conexão voltar — este aviso só confirma isso para o usuário.
+        box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-slate-100 border border-slate-300 text-slate-700';
+        text.innerHTML = '<i class="fa-solid fa-wifi-slash"></i> Sem internet agora. O relatório ficou salvo no aparelho e será enviado ao Drive automaticamente assim que a conexão voltar.';
+        retryBtn.classList.remove('hidden');
       }
     }
 
@@ -939,9 +1116,13 @@
     // compartilhamento enquanto o envio está em andamento (ver nota acima) e os
     // libera assim que o envio termina (com sucesso, erro ou tempo esgotado) —
     // o compartilhamento nunca fica refém do salvamento no Drive.
+    // Id do item da fila de sincronização (ver bloco no topo do script)
+    // correspondente ao relatório mais recente gerado nesta sessão — usado
+    // por "Tentar novamente" para reenviar o MESMO item em vez de duplicar.
+    let ultimoQueueId = null;
+
     async function salvarPdfNoDrive(blob) {
       definirBotoesCompartilhamentoHabilitados(false);
-      definirStatusSalvamentoDrive('enviando');
       try {
         const d = collectFormData();
         const base64 = await blobParaBase64(blob);
@@ -958,7 +1139,7 @@
           .map(m => `${m.desc || '-'} (${m.qty || '-'})`)
           .join('\n');
 
-        await enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, {
+        const dadosEnvio = {
           action: 'salvarPdfApontamento',
           solicitante: d.requester || '',
           tecnico: d.technician || '',
@@ -982,7 +1163,27 @@
           assinaturaTecnico: d.techSignImg ? 'Sim' : 'Não',
           assinaturaCliente: d.clientSignImg ? 'Sim' : 'Não',
           qtdeFotos: String((d.photos || []).length)
-        }, driveSavePopupRef);
+        };
+
+        // Salva na fila ANTES de tentar enviar (01/12, tarde): garante que o
+        // relatório nunca se perde, esteja o aparelho online ou não — ver
+        // bloco "FILA DE SINCRONIZAÇÃO OFFLINE" no topo do script.
+        const reportLabel = `${d.reportNumber || 'Relatório'} — ${d.requester || 'Cliente não informado'}`;
+        ultimoQueueId = addToSyncQueue(dadosEnvio, reportLabel);
+
+        if (!navigator.onLine) {
+          // Sem internet: nem tenta abrir janela/iframe (ficaria em branco à
+          // toa). Fecha a janelinha já aberta no clique (ver
+          // abrirJanelaSalvamentoDrive) e deixa para quando a conexão voltar
+          // (automático) ou para "Sincronizar agora"/"Tentar novamente".
+          if (driveSavePopupRef) { try { driveSavePopupRef.close(); } catch (e) { /* ignora */ } }
+          definirStatusSalvamentoDrive('offline');
+          return;
+        }
+
+        definirStatusSalvamentoDrive('enviando');
+        await enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, dadosEnvio, driveSavePopupRef);
+        removeFromSyncQueue(ultimoQueueId);
         definirStatusSalvamentoDrive('enviado-sem-confirmacao');
       } catch (err) {
         console.warn('Não foi possível salvar automaticamente o PDF no Drive:', err);
@@ -994,13 +1195,28 @@
     }
 
     function retentarSalvarNoDrive() {
-      if (!generatedPdfBlob) return;
+      if (!navigator.onLine) {
+        showToast('Ainda sem internet. O relatório continua salvo e será enviado automaticamente quando a conexão voltar.', true);
+        return;
+      }
+      // Reenvia o MESMO item da fila (em vez de gerar um novo), evitando
+      // duplicar o registro no Drive/planilha a cada tentativa.
+      const item = getSyncQueue().find(i => i.id === ultimoQueueId);
+      if (!item) {
+        // Já não está mais na fila (ex.: foi sincronizado automaticamente
+        // nesse meio-tempo) — nada a reenviar.
+        definirStatusSalvamentoDrive('enviado-sem-confirmacao');
+        return;
+      }
       // Um novo "retentar" não acontece dentro do clique original que abriu a
-      // janela anterior (já consumida/fechada) — tenta abrir uma nova aqui, o que
+      // janela anterior (já consumida/fechada) — abre uma nova aqui, o que
       // deve funcionar porque este clique no botão "Tentar novamente" É, em si,
       // um clique do usuário (mesma regra explicada em abrirJanelaSalvamentoDrive).
       driveSavePopupRef = abrirJanelaSalvamentoDrive();
-      salvarPdfNoDrive(generatedPdfBlob);
+      definirStatusSalvamentoDrive('enviando');
+      sincronizarItemDaFila(item, driveSavePopupRef)
+        .then(() => definirStatusSalvamentoDrive('enviado-sem-confirmacao'))
+        .finally(() => { driveSavePopupRef = null; });
     }
 
     // Estado dos pads de assinatura
@@ -1008,6 +1224,18 @@
       tech: { canvas: null, ctx: null, drawing: false, hasStrokes: false },
       client: { canvas: null, ctx: null, drawing: false, hasStrokes: false }
     };
+
+    // Mantém os campos de nome da assinatura (somente leitura) sempre
+    // espelhando o Técnico Responsável e o Cliente/Solicitante da seção 1 —
+    // assim o colaborador só precisa tocar no quadro para assinar.
+    function syncSignatureNames() {
+      const techSignName = document.getElementById('techSignName');
+      const clientSignName = document.getElementById('clientSignName');
+      const technician = document.getElementById('technician');
+      const requester = document.getElementById('requester');
+      if (techSignName && technician) techSignName.value = technician.value || '';
+      if (clientSignName && requester) clientSignName.value = requester.value || '';
+    }
 
     // ==================== GERAÇÃO DO LOGOTIPO MCJ EM PNG ====================
     function drawMCJEmblem(ctx, size, opts) {
@@ -1173,6 +1401,20 @@
       deferredInstallPrompt = e;
     });
 
+    // Service Worker (01/12, tarde): cacheia o "app shell" (HTML/CSS/JS/fontes/
+    // ícones) para o app abrir mesmo sem internet depois de instalado — o
+    // preenchimento do formulário já funcionava offline (tudo em
+    // localStorage); isto cobre o próprio carregamento do app. Funciona a
+    // partir da 2ª visita (a 1ª, online, preenche o cache). Registrado em
+    // "load" para não competir com o carregamento inicial da página.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Falha ao registrar o Service Worker (app pode não abrir 100% offline):', err);
+        });
+      });
+    }
+
     function setupPWAManifestAndIcons(logoDataUrl, maskableDataUrl) {
       const appleIcon = document.getElementById('appleTouchIconLink');
       const favicon = document.getElementById('faviconLink');
@@ -1237,7 +1479,16 @@
         initDefaultForm();
       }
 
-      document.querySelector('main').addEventListener('input', () => {
+      syncSignatureNames();
+
+      atualizarIndicadorConectividade();
+      updateSyncQueueBanner();
+      tentarSincronizacaoAutomatica();
+
+      document.querySelector('main').addEventListener('input', (e) => {
+        if (e.target && (e.target.id === 'technician' || e.target.id === 'requester')) {
+          syncSignatureNames();
+        }
         saveStateToLocalStorage();
       });
 
@@ -1632,6 +1883,7 @@
       document.getElementById('reportStatus').value = data.reportStatus || 'Concluída';
       document.getElementById('technician').value = data.technician || '';
       document.getElementById('requester').value = data.requester || '';
+      syncSignatureNames();
       document.getElementById('location').value = data.location || '';
       document.getElementById('equipment').value = data.equipment || '';
       document.getElementById('startTime').value = data.startTime || '';
@@ -1660,8 +1912,10 @@
       renderPhotoCards();
 
       document.getElementById('conclusionText').value = data.conclusionText || '';
-      document.getElementById('techSignName').value = data.techSignName || '';
-      document.getElementById('clientSignName').value = data.clientSignName || '';
+      // Nomes das assinaturas sempre espelham Técnico/Cliente da seção 1 (campo
+      // somente leitura) — ignora eventuais valores antigos e divergentes de
+      // data.techSignName/clientSignName salvos antes deste ajuste.
+      syncSignatureNames();
 
       setTimeout(() => {
         resizeSignatureCanvas('tech');
