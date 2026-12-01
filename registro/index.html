@@ -483,6 +483,15 @@
           </button>
         </div>
 
+        <!-- Diagnóstico técnico temporário (01/12): torna visível o que normalmente é um
+             iframe oculto, para investigar por que o salvamento falha só no celular.
+             Remover depois que a causa for confirmada. -->
+        <div id="driveDiagBox" class="hidden mb-4 rounded-xl border-2 border-dashed border-amber-400 p-2.5 bg-amber-50">
+          <p class="text-[11px] font-bold text-amber-800 mb-1.5">🔧 Diagnóstico técnico temporário — tire um print desta área depois de gerar o PDF e me envie</p>
+          <p id="driveDiagText" class="text-[11px] text-slate-700 mb-2 font-mono break-all whitespace-pre-wrap"></p>
+          <div id="driveDiagFrameContainer" class="border border-amber-300 rounded bg-white" style="min-height: 120px; overflow: auto;"></div>
+        </div>
+
         <p class="text-xs text-slate-600 mb-4">
           Use o botão <strong>"Compartilhar Arquivo PDF"</strong> para enviar o arquivo PDF diretamente via WhatsApp, Microsoft Teams, E-mail ou Google Drive no seu dispositivo, ou escolha um dos atalhos abaixo:
         </p>
@@ -768,45 +777,68 @@
     // disparam (sinal forte de que a resposta real do Apps Script chegou), ou
     // { via: 'timeout' } se o tempo de segurança esgotar antes disso (sinal de
     // que algo pode ter dado errado).
+    // Acrescenta uma linha com hora exata ao texto de diagnóstico visível (painel
+    // de compartilhamento). Usado só para investigar o bug do celular (01/12) —
+    // sem isso, o único feedback que temos é "funcionou" ou "não funcionou", sem
+    // saber em que ponto a requisição realmente falha.
+    function logDiagnostico(msg) {
+      const el = document.getElementById('driveDiagText');
+      if (!el) return;
+      const hora = new Date().toLocaleTimeString('pt-BR', { hour12: false });
+      el.textContent = (el.textContent ? el.textContent + '\n' : '') + `[${hora}] ${msg}`;
+    }
+
     function enviarViaFormOculto(url, dados) {
       return new Promise((resolve) => {
+        const diagBox = document.getElementById('driveDiagBox');
+        const diagFrameContainer = document.getElementById('driveDiagFrameContainer');
+        if (diagBox) diagBox.classList.remove('hidden');
+        if (document.getElementById('driveDiagText')) document.getElementById('driveDiagText').textContent = '';
+        logDiagnostico('Iniciando envio...');
+
         const iframeName = 'drive_sink_' + Date.now();
         const iframe = document.createElement('iframe');
         iframe.name = iframeName;
-        // Importante: NÃO usar display:none aqui. Vários navegadores móveis
-        // (principalmente em modo app instalado / economia de dados) deixam de
-        // carregar/navegar um iframe com display:none, tratando-o como "não
-        // precisa renderizar, então não precisa buscar" — isso pode impedir a
-        // navegação do form (e portanto o POST) de completar de verdade no
-        // celular. Em vez disso, deixamos o iframe com tamanho mínimo e fora da
-        // tela, mas tecnicamente "visível" para o motor de renderização
-        // continuar carregando seu conteúdo normalmente.
-        iframe.style.position = 'fixed';
-        iframe.style.left = '-9999px';
-        iframe.style.top = '0';
-        iframe.style.width = '1px';
-        iframe.style.height = '1px';
-        iframe.style.opacity = '0';
+        // Diagnóstico temporário (01/12): o iframe fica VISÍVEL dentro do painel
+        // de compartilhamento (em vez de escondido fora da tela) para que seja
+        // possível ver exatamente o que carrega nele no celular real — página em
+        // branco, erro do Google, ou nada. Isso é temporário só para achar a
+        // causa raiz do bug; depois de confirmada, volta a ficar oculto.
+        iframe.style.width = '100%';
+        iframe.style.height = '140px';
         iframe.style.border = '0';
-        iframe.setAttribute('aria-hidden', 'true');
 
         let concluido = false;
         let totalLoads = 0;
         const finalizar = (via) => {
           if (concluido) return;
           concluido = true;
+          logDiagnostico(`Finalizado via "${via}" (total de eventos load: ${totalLoads}).`);
           resolve({ via });
-          setTimeout(() => { form.remove(); iframe.remove(); }, 1000);
+          setTimeout(() => { form.remove(); }, 1000);
         };
         const aoCarregar = () => {
           totalLoads++;
+          let urlAtual = '(não foi possível ler — provavelmente bloqueado por CORS, o que é esperado)';
+          try {
+            urlAtual = iframe.contentWindow.location.href;
+          } catch (e) {
+            urlAtual = `(erro ao ler: ${e.message})`;
+          }
+          logDiagnostico(`Evento "load" nº ${totalLoads}. URL do iframe: ${urlAtual}`);
           // O 1º "load" é sempre espúrio (página em branco inicial do iframe,
           // about:blank) — só o 2º é a resposta real do Apps Script.
           if (totalLoads >= 2) finalizar('loads');
         };
 
         iframe.addEventListener('load', aoCarregar);
-        document.body.appendChild(iframe);
+        iframe.addEventListener('error', (e) => logDiagnostico(`Evento "error" no iframe: ${e.message || e}`));
+        if (diagFrameContainer) {
+          diagFrameContainer.innerHTML = '';
+          diagFrameContainer.appendChild(iframe);
+        } else {
+          document.body.appendChild(iframe);
+        }
 
         const form = document.createElement('form');
         form.method = 'POST';
@@ -828,12 +860,21 @@
         });
 
         document.body.appendChild(form);
-        form.submit();
+        logDiagnostico(`Enviando POST para o Web App (tamanho do PDF em base64: ${(dados.base64 || '').length} caracteres).`);
+        try {
+          form.submit();
+          logDiagnostico('form.submit() executado sem lançar erro.');
+        } catch (e) {
+          logDiagnostico(`form.submit() lançou um erro: ${e.message}`);
+        }
 
         // Rede de segurança: nunca trava o app indefinidamente. Generoso porque
         // relatórios reais (com várias fotos) podem levar bem mais tempo que um
         // teste pequeno para o Apps Script processar.
-        setTimeout(() => finalizar('timeout'), 45000);
+        setTimeout(() => {
+          if (!concluido) logDiagnostico('Tempo de segurança (45s) esgotado sem 2º evento load.');
+          finalizar('timeout');
+        }, 45000);
       });
     }
 
