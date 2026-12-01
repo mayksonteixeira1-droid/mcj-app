@@ -899,7 +899,22 @@
         const iframeName = 'drive_sink_' + Date.now();
         const iframe = document.createElement('iframe');
         iframe.name = iframeName;
-        iframe.style.display = 'none';
+        // Importante: NÃO usar display:none aqui. Vários navegadores móveis
+        // (principalmente em modo app instalado / economia de dados) deixam de
+        // carregar/navegar um iframe com display:none, tratando-o como "não
+        // precisa renderizar, então não precisa buscar" — isso faz a navegação
+        // do form (e portanto o POST) nunca completar de verdade no celular,
+        // mesmo funcionando sempre no PC. Em vez disso, deixamos o iframe com
+        // tamanho mínimo e fora da tela, mas tecnicamente "visível" para o
+        // motor de renderização continuar carregando seu conteúdo normalmente.
+        iframe.style.position = 'fixed';
+        iframe.style.left = '-9999px';
+        iframe.style.top = '0';
+        iframe.style.width = '1px';
+        iframe.style.height = '1px';
+        iframe.style.opacity = '0';
+        iframe.style.border = '0';
+        iframe.setAttribute('aria-hidden', 'true');
 
         let concluido = false;
         // O iframe recém-criado dispara um primeiro "load" espúrio, da sua
@@ -927,7 +942,13 @@
         form.method = 'POST';
         form.action = url;
         form.target = iframeName;
-        form.style.display = 'none';
+        // Mesmo motivo do iframe acima: evitar display:none no form também.
+        form.style.position = 'fixed';
+        form.style.left = '-9999px';
+        form.style.top = '0';
+        form.style.width = '1px';
+        form.style.height = '1px';
+        form.style.opacity = '0';
 
         Object.entries(dados).forEach(([chave, valor]) => {
           const input = document.createElement('input');
