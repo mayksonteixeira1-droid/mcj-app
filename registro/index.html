@@ -357,6 +357,11 @@
         <div id="photosGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <!-- Cards de fotos + tile "adicionar" renderizados via JS -->
         </div>
+        <!-- Dois inputs separados: o de câmera usa capture="environment" para
+             abrir a câmera traseira diretamente (sem isso, alguns Android —
+             ex.: Motorola — abrem direto a galeria em vez de oferecer a
+             câmera, diferente do iPhone que sempre oferece as duas opções). -->
+        <input type="file" id="photoCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)">
         <input type="file" id="photoFileInput" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
       </div>
     </section>
@@ -484,28 +489,13 @@
         </div>
 
         <p class="text-xs text-slate-600 mb-4">
-          Use o botão <strong>"Compartilhar Arquivo PDF"</strong> para enviar o arquivo PDF diretamente via WhatsApp, Microsoft Teams, E-mail ou Google Drive no seu dispositivo, ou escolha um dos atalhos abaixo:
+          Toque em <strong>"Compartilhar Arquivo PDF"</strong>: o próprio aparelho já mostra as opções de envio (WhatsApp, Teams, E-mail, Google Drive etc.).
         </p>
 
-        <div id="shareButtonsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <div id="shareButtonsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button type="button" onclick="shareNativePDF()" class="bg-mcj-navy hover:bg-mcj-dark text-white font-bold text-xs p-3 rounded-xl flex items-center justify-center gap-2 border-b-4 border-mcj-amber transition shadow">
             <i class="fa-solid fa-file-arrow-up text-mcj-amber text-base"></i>
             <span>Compartilhar Arquivo PDF</span>
-          </button>
-
-          <button type="button" onclick="shareViaWhatsApp()" class="bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs p-3 rounded-xl flex items-center justify-center gap-2 transition shadow">
-            <i class="fa-brands fa-whatsapp text-base"></i>
-            <span>Enviar p/ WhatsApp</span>
-          </button>
-
-          <button type="button" onclick="shareViaTeams()" class="bg-[#5059C9] hover:bg-[#4048b0] text-white font-bold text-xs p-3 rounded-xl flex items-center justify-center gap-2 transition shadow">
-            <i class="fa-solid fa-users text-base"></i>
-            <span>Enviar p/ Teams</span>
-          </button>
-
-          <button type="button" onclick="shareViaEmail()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs p-3 rounded-xl flex items-center justify-center gap-2 transition shadow">
-            <i class="fa-solid fa-envelope text-base"></i>
-            <span>Enviar por E-mail</span>
           </button>
 
           <button type="button" onclick="copyReportSummary()" class="bg-slate-200 hover:bg-slate-300 text-mcj-navy font-bold text-xs p-3 rounded-xl flex items-center justify-center gap-2 transition">
@@ -626,7 +616,7 @@
             <div class="section-bar pdf-section">
               <span>4. Fotos</span>
             </div>
-            <div id="pdf_photosContainer" class="grid grid-cols-2 gap-2.5">
+            <div id="pdf_photosContainer" class="grid grid-cols-3 gap-2">
               <!-- Quadros fotográficos renderizados via JS com break-inside: avoid -->
             </div>
           </div>
@@ -857,6 +847,31 @@
           form.appendChild(input);
         });
 
+        // Fecha a janela/remove o iframe assim que detectar que a navegação
+        // do envio realmente aconteceu, em vez de sempre esperar o tempo fixo
+        // todo (01/12: usuário relatou que a janela ficava visível por muito
+        // tempo antes de voltar ao app). O evento "load" do window/iframe
+        // dispara mesmo sendo conteúdo de outra origem (CORS só bloqueia
+        // LER o conteúdo, não o evento de navegação em si) — por isso serve
+        // como sinal de TEMPO, não de sucesso: o status mostrado ao usuário
+        // continua neutro de qualquer forma (ver nota acima da função).
+        if (usaJanela) {
+          // A janela já existe desde antes (aberta no clique) com a página
+          // "Salvando cópia..." escrita nela — o listener é adicionado agora,
+          // então só captura o PRÓXIMO load, que é o da navegação do envio.
+          try {
+            popupExistente.addEventListener('load', () => finalizar('load-janela'));
+          } catch (e) { /* não crítico */ }
+        } else {
+          // No iframe recém-criado, o 1º "load" é sempre espúrio (documento
+          // vazio inicial) — só o 2º corresponde à navegação do envio.
+          let loads = 0;
+          iframe.addEventListener('load', () => {
+            loads += 1;
+            if (loads >= 2) finalizar('load-iframe');
+          });
+        }
+
         document.body.appendChild(form);
         try {
           form.submit();
@@ -864,8 +879,10 @@
           console.warn('Falha ao enviar formulário de salvamento no Drive:', e);
         }
 
-        // Tempo fixo e generoso: dá tempo de sobra para o Apps Script processar
-        // (processamento real historicamente leva de ~2 a ~5s) mais margem de rede.
+        // Tempo fixo de segurança: garante que a janela/iframe nunca fique
+        // esperando indefinidamente, mesmo se o evento "load" acima não
+        // disparar por algum motivo (processamento real historicamente leva
+        // de ~2 a ~5s, então 9s dá margem de sobra).
         setTimeout(() => finalizar('tempo-fixo'), 9000);
       });
     }
@@ -1376,7 +1393,11 @@
       reader.readAsDataURL(file);
     }
 
-    function triggerAddPhoto() {
+    function triggerAddPhotoCamera() {
+      document.getElementById('photoCameraInput').click();
+    }
+
+    function triggerAddPhotoGaleria() {
       document.getElementById('photoFileInput').click();
     }
 
@@ -1424,18 +1445,28 @@
         grid.appendChild(card);
       });
 
-      // Tile "Adicionar Foto", sempre por último
-      const addTile = document.createElement('button');
-      addTile.type = 'button';
-      addTile.onclick = triggerAddPhoto;
-      addTile.className = 'border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-white hover:border-mcj-amber hover:bg-amber-50/30 transition flex flex-col items-center justify-center gap-2 min-h-[150px]';
-      addTile.innerHTML = `
-        <div class="w-11 h-11 rounded-full bg-mcj-navy/10 text-mcj-navy flex items-center justify-center">
-          <i class="fa-solid fa-camera text-lg"></i>
-        </div>
-        <span class="text-xs sm:text-sm font-semibold text-slate-700">Tirar Foto ou Escolher Imagem</span>
+      // Dois tiles lado a lado, sempre por último: "Tirar Foto" (abre a
+      // câmera diretamente via capture="environment") e "Da Galeria" (abre o
+      // seletor de arquivos/fotos padrão). Separados porque em alguns
+      // Android (ex.: Motorola) um único input sem capture abre direto a
+      // galeria, sem oferecer a câmera.
+      const addWrap = document.createElement('div');
+      addWrap.className = 'col-span-1 sm:col-span-2 grid grid-cols-2 gap-3';
+      addWrap.innerHTML = `
+        <button type="button" onclick="triggerAddPhotoCamera()" class="border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-white hover:border-mcj-amber hover:bg-amber-50/30 transition flex flex-col items-center justify-center gap-2 min-h-[120px]">
+          <div class="w-11 h-11 rounded-full bg-mcj-navy/10 text-mcj-navy flex items-center justify-center">
+            <i class="fa-solid fa-camera text-lg"></i>
+          </div>
+          <span class="text-xs sm:text-sm font-semibold text-slate-700">Tirar Foto</span>
+        </button>
+        <button type="button" onclick="triggerAddPhotoGaleria()" class="border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-white hover:border-mcj-amber hover:bg-amber-50/30 transition flex flex-col items-center justify-center gap-2 min-h-[120px]">
+          <div class="w-11 h-11 rounded-full bg-mcj-navy/10 text-mcj-navy flex items-center justify-center">
+            <i class="fa-solid fa-images text-lg"></i>
+          </div>
+          <span class="text-xs sm:text-sm font-semibold text-slate-700">Da Galeria</span>
+        </button>
       `;
-      grid.appendChild(addTile);
+      grid.appendChild(addWrap);
     }
 
     // ==================== ASSINATURA DIGITAL TOUCH/MOUSE (SEÇÃO 5) ====================
@@ -1822,12 +1853,12 @@
         const card = document.createElement('div');
         card.className = 'pdf-section border border-slate-300 rounded overflow-hidden bg-white flex flex-col';
         card.innerHTML = `
-          <div class="bg-slate-100 border-b border-slate-300 px-2.5 py-1 text-[10px] font-extrabold uppercase text-mcj-navy tracking-wide">
+          <div class="bg-slate-100 border-b border-slate-300 px-2 py-0.5 text-[9px] font-extrabold uppercase text-mcj-navy tracking-wide">
             Foto ${i + 1}
           </div>
-          <div class="p-2 flex flex-col items-center justify-center text-center flex-1" style="min-height: 145px;">
-            <img src="${item.dataUrl}" alt="Foto ${i + 1}" class="max-h-[130px] max-w-full object-contain mx-auto rounded">
-            ${item.caption ? `<p class="text-[9.5px] text-slate-600 mt-1 font-medium leading-tight">${escapeHtml(item.caption)}</p>` : ''}
+          <div class="p-1.5 flex flex-col items-center justify-center text-center flex-1" style="min-height: 95px;">
+            <img src="${item.dataUrl}" alt="Foto ${i + 1}" class="max-h-[85px] max-w-full object-contain mx-auto rounded">
+            ${item.caption ? `<p class="text-[8.5px] text-slate-600 mt-1 font-medium leading-tight">${escapeHtml(item.caption)}</p>` : ''}
           </div>
         `;
         container.appendChild(card);
@@ -1883,7 +1914,17 @@
           scrollY: 0
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        // Importante (layout das fotos, 01/12): o modo 'avoid-all' tenta
+        // evitar que QUALQUER elemento seja cortado entre páginas, e não só
+        // os marcados como .pdf-section. Isso empurrava o card inteiro da
+        // foto (e às vezes a seção toda) para a página seguinte sempre que
+        // ele não cabia no espaço restante, deixando um vão vazio enorme na
+        // página anterior. Usando só 'css' (que respeita page-break-inside
+        // definido no CSS) + a lista explícita de seletores em "avoid",
+        // apenas os blocos realmente marcados como indivisíveis (.pdf-section,
+        // ex.: cada card de foto) são protegidos — o restante flui normalmente
+        // e preenche o espaço da página em vez de deixá-lo em branco.
+        pagebreak: { mode: ['css'], avoid: ['.pdf-section'] }
       };
 
       const worker = html2pdf().set(opt).from(element);
