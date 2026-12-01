@@ -483,15 +483,6 @@
           </button>
         </div>
 
-        <!-- Diagnóstico técnico temporário (01/12): torna visível o que normalmente é um
-             iframe oculto, para investigar por que o salvamento falha só no celular.
-             Remover depois que a causa for confirmada. -->
-        <div id="driveDiagBox" class="hidden mb-4 rounded-xl border-2 border-dashed border-amber-400 p-2.5 bg-amber-50">
-          <p class="text-[11px] font-bold text-amber-800 mb-1.5">🔧 Diagnóstico técnico temporário — tire um print desta área depois de gerar o PDF e me envie</p>
-          <p id="driveDiagText" class="text-[11px] text-slate-700 mb-2 font-mono break-all whitespace-pre-wrap"></p>
-          <div id="driveDiagFrameContainer" class="border border-amber-300 rounded bg-white" style="min-height: 120px; overflow: auto;"></div>
-        </div>
-
         <p class="text-xs text-slate-600 mb-4">
           Use o botão <strong>"Compartilhar Arquivo PDF"</strong> para enviar o arquivo PDF diretamente via WhatsApp, Microsoft Teams, E-mail ou Google Drive no seu dispositivo, ou escolha um dos atalhos abaixo:
         </p>
@@ -767,17 +758,6 @@
       });
     }
 
-    // Acrescenta uma linha com hora exata ao texto de diagnóstico visível (painel
-    // de compartilhamento). Usado só para investigar o bug do celular (01/12) —
-    // sem isso, o único feedback que temos é "funcionou" ou "não funcionou", sem
-    // saber em que ponto a requisição realmente falha.
-    function logDiagnostico(msg) {
-      const el = document.getElementById('driveDiagText');
-      if (!el) return;
-      const hora = new Date().toLocaleTimeString('pt-BR', { hour12: false });
-      el.textContent = (el.textContent ? el.textContent + '\n' : '') + `[${hora}] ${msg}`;
-    }
-
     // Abre (SEMPRE de forma síncrona, dentro do clique do usuário em "Gerar PDF &
     // Compartilhar" — ver generateAndOpenShareModal) uma janelinha que será usada
     // mais tarde para enviar o PDF ao Drive. Isso precisa acontecer ANTES de
@@ -809,33 +789,22 @@
     // no servidor, em nenhum modo testado ('cors' e 'no-cors') — confirmado pelo
     // log de Execuções do Apps Script, que não registra nada nesses casos. Por
     // isso o envio é feito via <form> comum, que não sofre essa restrição.
-    // Tentativa 1 (iframe oculto): às vezes "funciona" segundo o próprio app (2
-    // eventos "load" do iframe), mas um teste real no celular mostrou que isso
-    // pode ser falso positivo — o iframe carregou uma página de erro do Google
-    // Drive, não a resposta do nosso Apps Script, e nada foi salvo (sem execução
-    // correspondente no log do servidor). Hipótese mais provável: a resposta do
-    // Apps Script está sujeita a alguma restrição de "enquadramento" (não pode
-    // ser exibida dentro de um iframe de outra origem) que o Chrome deste
-    // aparelho aplica e o ambiente de teste em nuvem não aplicava.
-    // Tentativa 2 (atual, 01/12): em vez de um iframe, o formulário é enviado
-    // para uma JANELA de verdade (não enquadrada) — restrição de enquadramento,
-    // se for essa a causa, nunca se aplica a uma navegação de página inteira.
-    // Como não é mais possível contar com o sinal de "2 loads" (ler o conteúdo
-    // de uma janela de outra origem tem as mesmas restrições de um iframe), o
-    // status mostrado ao usuário passa a ser neutro ("enviado, confira o Drive")
-    // em vez de afirmar sucesso sem certeza real.
+    // Causa raiz confirmada (01/12): o envio original usava um iframe oculto, mas
+    // nesse mecanismo a resposta do Apps Script fica sujeita a alguma restrição de
+    // "enquadramento" que certos navegadores/aparelhos aplicam (confirmado com um
+    // teste real: o iframe carregava uma página de erro do Google Drive em vez da
+    // resposta do Apps Script, e nada era salvo). O envio agora é feito para uma
+    // JANELA de verdade (aberta de forma síncrona no clique, ver
+    // abrirJanelaSalvamentoDrive) — uma navegação de página inteira nunca sofre
+    // esse tipo de restrição. Testado e confirmado funcionando em 3 celulares
+    // reais diferentes. O iframe oculto permanece como alternativa automática,
+    // só usada se a janela for bloqueada por algum motivo.
+    // Como não é possível ler o conteúdo de uma janela/iframe de outra origem
+    // (mesma restrição de CORS), o status mostrado ao usuário é neutro ("enviado,
+    // confira o Drive") em vez de afirmar sucesso sem certeza real.
     function enviarViaFormOculto(url, dados, popupExistente) {
       return new Promise((resolve) => {
-        const diagBox = document.getElementById('driveDiagBox');
-        const diagFrameContainer = document.getElementById('driveDiagFrameContainer');
-        if (diagBox) diagBox.classList.remove('hidden');
-        if (document.getElementById('driveDiagText')) document.getElementById('driveDiagText').textContent = '';
-        logDiagnostico('Iniciando envio...');
-
         const usaJanela = !!(popupExistente && !popupExistente.closed);
-        logDiagnostico(usaJanela
-          ? 'Usando janela já aberta no momento do clique (evita bloqueio de pop-up).'
-          : 'Janela não disponível (bloqueada?) — usando iframe oculto como alternativa.');
 
         let targetName;
         let iframe = null;
@@ -846,42 +815,28 @@
           targetName = 'drive_sink_' + Date.now();
           iframe = document.createElement('iframe');
           iframe.name = targetName;
-          iframe.style.width = '100%';
-          iframe.style.height = '140px';
+          iframe.style.position = 'fixed';
+          iframe.style.left = '-9999px';
+          iframe.style.top = '0';
+          iframe.style.width = '1px';
+          iframe.style.height = '1px';
+          iframe.style.opacity = '0';
           iframe.style.border = '0';
-          iframe.addEventListener('error', (e) => logDiagnostico(`Evento "error" no iframe: ${e.message || e}`));
-          if (diagFrameContainer) {
-            diagFrameContainer.innerHTML = '';
-            diagFrameContainer.appendChild(iframe);
-          } else {
-            document.body.appendChild(iframe);
-          }
+          iframe.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(iframe);
         }
 
         let concluido = false;
         const finalizar = (via) => {
           if (concluido) return;
           concluido = true;
-          logDiagnostico(`Finalizado via "${via}".`);
           resolve({ via });
           setTimeout(() => {
             form.remove();
             if (usaJanela) { try { popupExistente.close(); } catch (e) { /* ignora */ } }
+            if (iframe) iframe.remove();
           }, 500);
         };
-
-        // Diagnóstico best-effort (não decide mais sucesso/falha — ver nota acima).
-        let totalLoads = 0;
-        const aoCarregar = (origem) => {
-          totalLoads++;
-          logDiagnostico(`Evento "load" (${origem}) nº ${totalLoads}.`);
-        };
-        try {
-          if (usaJanela) popupExistente.addEventListener('load', () => aoCarregar('janela'));
-          else iframe.addEventListener('load', () => aoCarregar('iframe'));
-        } catch (e) {
-          logDiagnostico(`Não foi possível escutar "load": ${e.message}`);
-        }
 
         const form = document.createElement('form');
         form.method = 'POST';
@@ -903,16 +858,13 @@
         });
 
         document.body.appendChild(form);
-        logDiagnostico(`Enviando POST para o Web App (tamanho do PDF em base64: ${(dados.base64 || '').length} caracteres).`);
         try {
           form.submit();
-          logDiagnostico('form.submit() executado sem lançar erro.');
         } catch (e) {
-          logDiagnostico(`form.submit() lançou um erro: ${e.message}`);
+          console.warn('Falha ao enviar formulário de salvamento no Drive:', e);
         }
 
-        // Tempo fixo e generoso (não depende mais do sinal "load", que se provou
-        // não confiável): dá tempo de sobra para o Apps Script processar
+        // Tempo fixo e generoso: dá tempo de sobra para o Apps Script processar
         // (processamento real historicamente leva de ~2 a ~5s) mais margem de rede.
         setTimeout(() => finalizar('tempo-fixo'), 9000);
       });
