@@ -929,12 +929,42 @@
         const d = collectFormData();
         const base64 = await blobParaBase64(blob);
         const dataFormatada = formatDateBR(d.reportDate).replace(/\//g, '-');
+
+        // Textos simples (o envio é um <form> POST comum: arrays/objetos
+        // precisam virar string antes, já que input.value só aceita texto)
+        // para alimentar a planilha nova de Histórico de Manutenção.
+        const atividadesTexto = (d.activities || [])
+          .filter(a => a && a.trim())
+          .join('\n');
+        const materiaisTexto = (d.materials || [])
+          .filter(m => (m.desc && m.desc.trim()) || (m.qty && m.qty.trim()))
+          .map(m => `${m.desc || '-'} (${m.qty || '-'})`)
+          .join('\n');
+
         await enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, {
           action: 'salvarPdfApontamento',
           solicitante: d.requester || '',
           tecnico: d.technician || '',
           data: dataFormatada,
-          base64: base64
+          base64: base64,
+          // Campos adicionais (01/12): alimentam a planilha de Histórico de
+          // Manutenção, alinhada aos campos do relatório atual (5 seções).
+          numeroRelatorio: d.reportNumber || '',
+          dataAtividade: formatDateBR(d.reportDate),
+          tipo: d.maintenanceType || '',
+          status: d.reportStatus || '',
+          local: d.location || '',
+          equipamento: d.equipment || '',
+          inicio: formatDateTimeBR(d.startTime),
+          fim: formatDateTimeBR(d.endTime),
+          duracao: d.totalDuration || '',
+          descricao: d.problemDescription || '',
+          atividades: atividadesTexto,
+          materiais: materiaisTexto,
+          conclusao: d.conclusionText || '',
+          assinaturaTecnico: d.techSignImg ? 'Sim' : 'Não',
+          assinaturaCliente: d.clientSignImg ? 'Sim' : 'Não',
+          qtdeFotos: String((d.photos || []).length)
         }, driveSavePopupRef);
         definirStatusSalvamentoDrive('enviado-sem-confirmacao');
       } catch (err) {
