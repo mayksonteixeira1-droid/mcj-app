@@ -750,6 +750,8 @@
     let photos = [];
     let generatedPdfBlob = null;
     let generatedPdfFileName = 'Relatorio_Manutencao_MCJ.pdf';
+    // Janela usada para enviar o PDF ao Drive (ver "abrirJanelaSalvamentoDrive").
+    let driveSavePopupRef = null;
 
     // URL do Web App (Apps Script) que salva uma cópia do PDF gerado direto em
     // Meu Drive > Base de Dados > PDFs Gerados, no padrão de nome já usado
@@ -765,18 +767,6 @@
       });
     }
 
-    // Envia dados para o Web App via formulário HTML oculto + iframe de destino.
-    // Necessário porque chamadas fetch() cross-origin (deste domínio GitHub Pages
-    // para script.google.com) são bloqueadas pelo navegador (confirmado em teste
-    // ao vivo, em modo 'cors' e 'no-cors', com e sem Content-Type simples — o
-    // request não chega a executar no servidor). Um submit de <form> comum não é
-    // sujeito a essa restrição. Como consequência, não é possível ler a resposta
-    // do servidor aqui — mas o evento "load" do iframe avisa quando a resposta
-    // chegou (mesmo sem poder ler o conteúdo), o que usamos para saber quando o
-    // envio terminou. Resolve com { via: 'loads' } quando os 2 "load" esperados
-    // disparam (sinal forte de que a resposta real do Apps Script chegou), ou
-    // { via: 'timeout' } se o tempo de segurança esgotar antes disso (sinal de
-    // que algo pode ter dado errado).
     // Acrescenta uma linha com hora exata ao texto de diagnóstico visível (painel
     // de compartilhamento). Usado só para investigar o bug do celular (01/12) —
     // sem isso, o único feedback que temos é "funcionou" ou "não funcionou", sem
@@ -788,7 +778,53 @@
       el.textContent = (el.textContent ? el.textContent + '\n' : '') + `[${hora}] ${msg}`;
     }
 
-    function enviarViaFormOculto(url, dados) {
+    // Abre (SEMPRE de forma síncrona, dentro do clique do usuário em "Gerar PDF &
+    // Compartilhar" — ver generateAndOpenShareModal) uma janelinha que será usada
+    // mais tarde para enviar o PDF ao Drive. Isso precisa acontecer ANTES de
+    // qualquer "await" no fluxo (antes de montar o PDF): depois de um await, o
+    // navegador não considera mais a chamada parte do clique do usuário e
+    // window.open() é bloqueado como pop-up indesejado — testado e confirmado.
+    function abrirJanelaSalvamentoDrive() {
+      try {
+        const popup = window.open('about:blank', 'drive_sink_' + Date.now(), 'width=420,height=260');
+        if (popup && !popup.closed) {
+          try {
+            popup.document.write(
+              '<!doctype html><html><head><meta charset="utf-8"></head>' +
+              '<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;' +
+              'font-family:sans-serif;background:#0f172a;color:#fbbf24;text-align:center;padding:20px;">' +
+              '<p>Salvando cópia do relatório no Drive da MCJ...<br>' +
+              '<small style="color:#cbd5e1;">Esta janela fecha sozinha em instantes.</small></p>' +
+              '</body></html>'
+            );
+          } catch (e) { /* não crítico */ }
+          return popup;
+        }
+      } catch (e) { /* não crítico */ }
+      return null;
+    }
+
+    // Envia dados para o Web App. Histórico (01/12): chamadas fetch() cross-origin
+    // (deste domínio GitHub Pages para script.google.com) nunca chegam a executar
+    // no servidor, em nenhum modo testado ('cors' e 'no-cors') — confirmado pelo
+    // log de Execuções do Apps Script, que não registra nada nesses casos. Por
+    // isso o envio é feito via <form> comum, que não sofre essa restrição.
+    // Tentativa 1 (iframe oculto): às vezes "funciona" segundo o próprio app (2
+    // eventos "load" do iframe), mas um teste real no celular mostrou que isso
+    // pode ser falso positivo — o iframe carregou uma página de erro do Google
+    // Drive, não a resposta do nosso Apps Script, e nada foi salvo (sem execução
+    // correspondente no log do servidor). Hipótese mais provável: a resposta do
+    // Apps Script está sujeita a alguma restrição de "enquadramento" (não pode
+    // ser exibida dentro de um iframe de outra origem) que o Chrome deste
+    // aparelho aplica e o ambiente de teste em nuvem não aplicava.
+    // Tentativa 2 (atual, 01/12): em vez de um iframe, o formulário é enviado
+    // para uma JANELA de verdade (não enquadrada) — restrição de enquadramento,
+    // se for essa a causa, nunca se aplica a uma navegação de página inteira.
+    // Como não é mais possível contar com o sinal de "2 loads" (ler o conteúdo
+    // de uma janela de outra origem tem as mesmas restrições de um iframe), o
+    // status mostrado ao usuário passa a ser neutro ("enviado, confira o Drive")
+    // em vez de afirmar sucesso sem certeza real.
+    function enviarViaFormOculto(url, dados, popupExistente) {
       return new Promise((resolve) => {
         const diagBox = document.getElementById('driveDiagBox');
         const diagFrameContainer = document.getElementById('driveDiagFrameContainer');
@@ -796,54 +832,61 @@
         if (document.getElementById('driveDiagText')) document.getElementById('driveDiagText').textContent = '';
         logDiagnostico('Iniciando envio...');
 
-        const iframeName = 'drive_sink_' + Date.now();
-        const iframe = document.createElement('iframe');
-        iframe.name = iframeName;
-        // Diagnóstico temporário (01/12): o iframe fica VISÍVEL dentro do painel
-        // de compartilhamento (em vez de escondido fora da tela) para que seja
-        // possível ver exatamente o que carrega nele no celular real — página em
-        // branco, erro do Google, ou nada. Isso é temporário só para achar a
-        // causa raiz do bug; depois de confirmada, volta a ficar oculto.
-        iframe.style.width = '100%';
-        iframe.style.height = '140px';
-        iframe.style.border = '0';
+        const usaJanela = !!(popupExistente && !popupExistente.closed);
+        logDiagnostico(usaJanela
+          ? 'Usando janela já aberta no momento do clique (evita bloqueio de pop-up).'
+          : 'Janela não disponível (bloqueada?) — usando iframe oculto como alternativa.');
+
+        let targetName;
+        let iframe = null;
+
+        if (usaJanela) {
+          targetName = popupExistente.name;
+        } else {
+          targetName = 'drive_sink_' + Date.now();
+          iframe = document.createElement('iframe');
+          iframe.name = targetName;
+          iframe.style.width = '100%';
+          iframe.style.height = '140px';
+          iframe.style.border = '0';
+          iframe.addEventListener('error', (e) => logDiagnostico(`Evento "error" no iframe: ${e.message || e}`));
+          if (diagFrameContainer) {
+            diagFrameContainer.innerHTML = '';
+            diagFrameContainer.appendChild(iframe);
+          } else {
+            document.body.appendChild(iframe);
+          }
+        }
 
         let concluido = false;
-        let totalLoads = 0;
         const finalizar = (via) => {
           if (concluido) return;
           concluido = true;
-          logDiagnostico(`Finalizado via "${via}" (total de eventos load: ${totalLoads}).`);
+          logDiagnostico(`Finalizado via "${via}".`);
           resolve({ via });
-          setTimeout(() => { form.remove(); }, 1000);
-        };
-        const aoCarregar = () => {
-          totalLoads++;
-          let urlAtual = '(não foi possível ler — provavelmente bloqueado por CORS, o que é esperado)';
-          try {
-            urlAtual = iframe.contentWindow.location.href;
-          } catch (e) {
-            urlAtual = `(erro ao ler: ${e.message})`;
-          }
-          logDiagnostico(`Evento "load" nº ${totalLoads}. URL do iframe: ${urlAtual}`);
-          // O 1º "load" é sempre espúrio (página em branco inicial do iframe,
-          // about:blank) — só o 2º é a resposta real do Apps Script.
-          if (totalLoads >= 2) finalizar('loads');
+          setTimeout(() => {
+            form.remove();
+            if (usaJanela) { try { popupExistente.close(); } catch (e) { /* ignora */ } }
+          }, 500);
         };
 
-        iframe.addEventListener('load', aoCarregar);
-        iframe.addEventListener('error', (e) => logDiagnostico(`Evento "error" no iframe: ${e.message || e}`));
-        if (diagFrameContainer) {
-          diagFrameContainer.innerHTML = '';
-          diagFrameContainer.appendChild(iframe);
-        } else {
-          document.body.appendChild(iframe);
+        // Diagnóstico best-effort (não decide mais sucesso/falha — ver nota acima).
+        let totalLoads = 0;
+        const aoCarregar = (origem) => {
+          totalLoads++;
+          logDiagnostico(`Evento "load" (${origem}) nº ${totalLoads}.`);
+        };
+        try {
+          if (usaJanela) popupExistente.addEventListener('load', () => aoCarregar('janela'));
+          else iframe.addEventListener('load', () => aoCarregar('iframe'));
+        } catch (e) {
+          logDiagnostico(`Não foi possível escutar "load": ${e.message}`);
         }
 
         const form = document.createElement('form');
         form.method = 'POST';
         form.action = url;
-        form.target = iframeName;
+        form.target = targetName;
         form.style.position = 'fixed';
         form.style.left = '-9999px';
         form.style.top = '0';
@@ -868,13 +911,10 @@
           logDiagnostico(`form.submit() lançou um erro: ${e.message}`);
         }
 
-        // Rede de segurança: nunca trava o app indefinidamente. Generoso porque
-        // relatórios reais (com várias fotos) podem levar bem mais tempo que um
-        // teste pequeno para o Apps Script processar.
-        setTimeout(() => {
-          if (!concluido) logDiagnostico('Tempo de segurança (45s) esgotado sem 2º evento load.');
-          finalizar('timeout');
-        }, 45000);
+        // Tempo fixo e generoso (não depende mais do sinal "load", que se provou
+        // não confiável): dá tempo de sobra para o Apps Script processar
+        // (processamento real historicamente leva de ~2 a ~5s) mais margem de rede.
+        setTimeout(() => finalizar('tempo-fixo'), 9000);
       });
     }
 
@@ -911,6 +951,13 @@
       } else if (estado === 'sucesso') {
         box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-emerald-50 border border-emerald-200 text-emerald-900';
         text.innerHTML = '<i class="fa-solid fa-circle-check"></i> Cópia salva no Drive (Base de Dados &gt; PDFs Gerados).';
+      } else if (estado === 'enviado-sem-confirmacao') {
+        // Usado desde 01/12: não há mais como confirmar com certeza que o
+        // Apps Script realmente salvou o arquivo (ver nota em enviarViaFormOculto) —
+        // em vez de arriscar um "sucesso" que pode ser falso, o aviso é neutro.
+        box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-sky-50 border border-sky-200 text-sky-900';
+        text.innerHTML = '<i class="fa-solid fa-circle-info"></i> Envio feito. Confira em alguns segundos se o PDF apareceu em Base de Dados &gt; PDFs Gerados no Drive.';
+        retryBtn.classList.remove('hidden');
       } else if (estado === 'falha') {
         box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-rose-50 border border-rose-200 text-rose-900';
         text.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Não foi possível confirmar o salvamento no Drive' + (detalhe ? ` (${escapeHtml(detalhe)})` : '') + '. O relatório pode ser compartilhado normalmente mesmo assim.';
@@ -930,28 +977,30 @@
         const d = collectFormData();
         const base64 = await blobParaBase64(blob);
         const dataFormatada = formatDateBR(d.reportDate).replace(/\//g, '-');
-        const resultado = await enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, {
+        await enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, {
           action: 'salvarPdfApontamento',
           solicitante: d.requester || '',
           tecnico: d.technician || '',
           data: dataFormatada,
           base64: base64
-        });
-        if (resultado && resultado.via === 'loads') {
-          definirStatusSalvamentoDrive('sucesso');
-        } else {
-          definirStatusSalvamentoDrive('falha', 'tempo esgotado sem confirmação');
-        }
+        }, driveSavePopupRef);
+        definirStatusSalvamentoDrive('enviado-sem-confirmacao');
       } catch (err) {
         console.warn('Não foi possível salvar automaticamente o PDF no Drive:', err);
         definirStatusSalvamentoDrive('falha', String(err && err.message || err));
       } finally {
         definirBotoesCompartilhamentoHabilitados(true);
+        driveSavePopupRef = null;
       }
     }
 
     function retentarSalvarNoDrive() {
       if (!generatedPdfBlob) return;
+      // Um novo "retentar" não acontece dentro do clique original que abriu a
+      // janela anterior (já consumida/fechada) — tenta abrir uma nova aqui, o que
+      // deve funcionar porque este clique no botão "Tentar novamente" É, em si,
+      // um clique do usuário (mesma regra explicada em abrirJanelaSalvamentoDrive).
+      driveSavePopupRef = abrirJanelaSalvamentoDrive();
       salvarPdfNoDrive(generatedPdfBlob);
     }
 
@@ -1881,6 +1930,10 @@
     }
 
     async function generateAndOpenShareModal() {
+      // Precisa ser a 1ª coisa feita aqui, antes de qualquer "await": abre a
+      // janela que será usada para o envio ao Drive enquanto ainda estamos
+      // dentro do clique do usuário (ver abrirJanelaSalvamentoDrive).
+      driveSavePopupRef = abrirJanelaSalvamentoDrive();
       openPreviewModal();
       showToast('Preparando documento PDF para compartilhamento...');
       try {
