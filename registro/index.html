@@ -1783,11 +1783,33 @@
     async function buildPdfBlob() {
       populateA4Template();
       const element = document.getElementById('a4ReportContent');
+      // Importante (bug de celular, 01/12): sem indicar explicitamente a
+      // largura/altura reais do documento A4, o html2canvas (usado por
+      // html2pdf.js) captura usando a largura da JANELA do navegador em vez da
+      // largura real do elemento (794px, equivalente a 210mm). Em telas
+      // estreitas (celular), isso cortava a lateral direita do PDF gerado,
+      // mesmo o elemento tendo o tamanho A4 completo no DOM. Forçando
+      // width/height e windowWidth/windowHeight para o tamanho real do
+      // elemento (e zerando o scroll), a captura sempre usa o documento A4
+      // inteiro, independentemente da largura da tela do aparelho.
+      const renderWidth = element.scrollWidth;
+      const renderHeight = element.scrollHeight;
       const opt = {
         margin: [6, 6, 6, 6],
         filename: generatedPdfFileName,
         image: { type: 'jpeg', quality: 0.95 },
-        html2canvas: { scale: 2, useCORS: true, letterRendering: true, backgroundColor: '#FFFFFF' },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          letterRendering: true,
+          backgroundColor: '#FFFFFF',
+          width: renderWidth,
+          height: renderHeight,
+          windowWidth: renderWidth,
+          windowHeight: renderHeight,
+          scrollX: 0,
+          scrollY: 0
+        },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
       };
