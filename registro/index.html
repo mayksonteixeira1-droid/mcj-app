@@ -179,10 +179,9 @@
 
   <!-- ==================== CABEÇALHO DA APLICAÇÃO ==================== -->
   <header class="bg-mcj-navy text-white border-b-4 border-mcj-amber sticky top-0 z-40 shadow-lg no-print">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <!-- Marca MCJ Eletrônica Industrial -->
       <div class="flex items-center gap-3">
-        <!-- Logotipo MCJ renderizado em PNG de alta resolução via Canvas para nitidez garantida -->
         <img id="appHeaderLogo" src="" alt="Logo MCJ Eletrônica Industrial" class="mcj-logo-target rounded-xl shadow shrink-0" style="width: 48px; height: 48px; display: block; object-fit: contain;" />
 
         <div>
@@ -190,7 +189,7 @@
             <span class="font-extrabold text-lg sm:text-xl tracking-tight text-white">MCJ</span>
             <span class="text-xs sm:text-sm font-semibold tracking-wider text-mcj-amber uppercase">Eletrônica Industrial</span>
           </div>
-          <p class="text-xs text-slate-300">Sistema de Campo • Relatório Técnico de Manutenção</p>
+          <p class="text-xs text-slate-300">Relatório de Atendimento Técnico</p>
         </div>
       </div>
 
@@ -208,8 +207,7 @@
 
         <button type="button" onclick="fillExampleData()" class="text-xs sm:text-sm bg-slate-700/80 hover:bg-slate-600 text-white font-medium px-3 py-2 rounded-lg transition flex items-center gap-1.5 border border-slate-600" title="Preencher com dados de exemplo">
           <i class="fa-solid fa-wand-magic-sparkles text-mcj-amber"></i>
-          <span class="hidden sm:inline">Preencher Exemplo</span>
-          <span class="sm:hidden">Exemplo</span>
+          <span class="hidden sm:inline">Exemplo</span>
         </button>
 
         <button type="button" onclick="confirmClearForm()" class="text-xs sm:text-sm bg-rose-950/70 hover:bg-rose-900 text-rose-200 font-medium px-3 py-2 rounded-lg transition flex items-center gap-1.5 border border-rose-800/60" title="Limpar todos os campos">
@@ -221,44 +219,41 @@
   </header>
 
   <!-- ==================== CONTEÚDO PRINCIPAL (FORMULÁRIO DE CAMPO) ==================== -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-6 space-y-6 no-print">
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-6 py-6 space-y-5 no-print">
 
     <!-- Banner de Controle / Metadados do Relatório -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="bg-mcj-navy px-5 py-3.5 border-b-2 border-mcj-amber flex items-center justify-between">
+      <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <i class="fa-solid fa-file-shield text-mcj-amber text-lg"></i>
-          <h1 class="text-white font-bold text-sm sm:text-base tracking-wide uppercase">Dados Gerais do Relatório</h1>
+          <i class="fa-solid fa-file-shield text-mcj-amber text-base"></i>
+          <h1 class="text-white font-bold text-xs sm:text-sm tracking-wide uppercase">Dados Gerais</h1>
         </div>
         <button type="button" onclick="generateNewReportNumber()" class="text-xs bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-bold px-2.5 py-1 rounded-md transition flex items-center gap-1">
           <i class="fa-solid fa-rotate"></i> Gerar Nº
         </button>
       </div>
 
-      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="p-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
-          <label class="block text-xs font-bold text-mcj-navy uppercase mb-1">Nº do Relatório *</label>
-          <input type="text" id="reportNumber" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono font-bold text-mcj-navy focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber" placeholder="Ex: RM-2026-001">
+          <label class="block text-[11px] font-bold text-mcj-navy uppercase mb-1">Nº Relatório</label>
+          <input type="text" id="reportNumber" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-mono font-bold text-mcj-navy focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber">
         </div>
-
         <div>
-          <label class="block text-xs font-bold text-mcj-navy uppercase mb-1">Data de Emissão *</label>
-          <input type="date" id="reportDate" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber">
+          <label class="block text-[11px] font-bold text-mcj-navy uppercase mb-1">Data</label>
+          <input type="date" id="reportDate" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber">
         </div>
-
         <div>
-          <label class="block text-xs font-bold text-mcj-navy uppercase mb-1">Tipo de Manutenção *</label>
-          <select id="maintenanceType" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber">
+          <label class="block text-[11px] font-bold text-mcj-navy uppercase mb-1">Tipo</label>
+          <select id="maintenanceType" class="w-full rounded-xl border border-slate-300 px-2 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber">
             <option value="Preventiva">Preventiva</option>
             <option value="Corretiva">Corretiva</option>
             <option value="Preditiva">Preditiva</option>
-            <option value="Instalação / Comissionamento">Instalação / Comissionamento</option>
+            <option value="Instalação">Instalação</option>
           </select>
         </div>
-
         <div>
-          <label class="block text-xs font-bold text-mcj-navy uppercase mb-1">Status *</label>
-          <select id="reportStatus" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber">
+          <label class="block text-[11px] font-bold text-mcj-navy uppercase mb-1">Status</label>
+          <select id="reportStatus" class="w-full rounded-xl border border-slate-300 px-2 py-2.5 text-sm bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber">
             <option value="Concluída">Concluída</option>
             <option value="Em Andamento">Em Andamento</option>
             <option value="Pendente de Peça">Pendente de Peça</option>
@@ -268,209 +263,149 @@
       </div>
     </section>
 
-    <!-- SEÇÃO 1: IDENTIFICAÇÃO DO SOLICITANTE E DO EQUIPAMENTO -->
+    <!-- SEÇÃO 1: IDENTIFICAÇÃO DO ATENDIMENTO -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center gap-2.5">
         <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">1</span>
-        <h2 class="text-white font-bold text-sm sm:text-base uppercase tracking-wide">Identificação do Solicitante e do Equipamento</h2>
+        <h2 class="text-white font-bold text-sm uppercase tracking-wide">Identificação do Atendimento</h2>
       </div>
 
       <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Solicitante</label>
-          <input type="text" id="requester" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Nome do solicitante">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Setor / Unidade</label>
-          <input type="text" id="department" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: Produção / Usinagem">
-        </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Técnico Responsável (MCJ)</label>
           <input type="text" id="technician" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Nome do técnico executor">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Local / Linha</label>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Cliente / Solicitante</label>
+          <input type="text" id="requester" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Nome do cliente ou solicitante">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Local</label>
           <input type="text" id="location" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: Linha de envase - Área 02">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Equipamento</label>
-          <input type="text" id="equipment" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: Inversor de Frequência / Painel CLP">
+          <input type="text" id="equipment" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: Inversor WEG CFW500, TAG INV-014">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Patrimônio / TAG</label>
-          <input type="text" id="assetTag" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: INV-014">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fabricante / Modelo</label>
-          <input type="text" id="manufacturerModel" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: Siemens / Sinamics G120">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nº de Série</label>
-          <input type="text" id="serialNumber" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: SN-2025-88412">
-        </div>
-      </div>
-    </section>
-
-    <!-- SEÇÃO 2: INFORMAÇÕES DO ATENDIMENTO -->
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center gap-2.5">
-        <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">2</span>
-        <h2 class="text-white font-bold text-sm sm:text-base uppercase tracking-wide">Informações do Atendimento</h2>
-      </div>
-
-      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Abertura (Data/Hora)</label>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Hora de Início</label>
           <input type="datetime-local" id="startTime" onchange="calculateDuration()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Conclusão (Data/Hora)</label>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Hora de Término</label>
           <input type="datetime-local" id="endTime" onchange="calculateDuration()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Prioridade</label>
-          <select id="priority" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber">
-            <option value="Baixa">Baixa</option>
-            <option value="Média" selected>Média</option>
-            <option value="Alta">Alta</option>
-            <option value="Urgente / Máquina Parada">Urgente / Máquina Parada</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tempo Total</label>
-          <input type="text" id="totalDuration" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold bg-slate-50 text-mcj-navy focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: 2h30min">
+          <p class="text-[11px] text-slate-400 mt-1" id="durationHint">Tempo total calculado automaticamente.</p>
         </div>
       </div>
     </section>
 
-    <!-- SEÇÃO 3: DESCRIÇÃO DA SOLICITAÇÃO / DEFEITO -->
+    <!-- SEÇÃO 2: DESCRIÇÃO E ATIVIDADES REALIZADAS -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center gap-2.5">
-        <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">3</span>
-        <h2 class="text-white font-bold text-sm sm:text-base uppercase tracking-wide">Descrição da Solicitação / Defeito</h2>
+        <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">2</span>
+        <h2 class="text-white font-bold text-sm uppercase tracking-wide">Descrição e Atividades Realizadas</h2>
       </div>
 
-      <div class="p-5">
-        <textarea id="problemDescription" rows="3" class="w-full rounded-xl border border-slate-300 p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Descreva detalhadamente o chamado, sintomas apresentados, alarmes no painel ou escopo da preventiva..."></textarea>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">O que foi solicitado / problema encontrado</label>
+          <textarea id="problemDescription" rows="3" class="w-full rounded-xl border border-slate-300 p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Descreva o chamado, sintomas apresentados ou escopo da preventiva..."></textarea>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-bold text-slate-700 uppercase">Atividades realizadas</label>
+            <button type="button" onclick="addActivityRow()" class="bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-plus"></i> Adicionar
+            </button>
+          </div>
+          <div class="space-y-2" id="activitiesContainer">
+            <!-- Linhas dinâmicas inseridas via JS -->
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- SEÇÃO 4: ATIVIDADES EXECUTADAS -->
+    <!-- SEÇÃO 3: MATERIAIS UTILIZADOS (OPCIONAL) -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">3</span>
+          <h2 class="text-white font-bold text-sm uppercase tracking-wide">Materiais Utilizados <span class="normal-case font-medium text-slate-300 text-[11px] lowercase">(opcional)</span></h2>
+        </div>
+        <button type="button" onclick="addMaterialRow()" class="bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+          <i class="fa-solid fa-plus"></i> Adicionar
+        </button>
+      </div>
+
+      <div class="p-5 space-y-2" id="materialsContainer">
+        <!-- Linhas dinâmicas inseridas via JS -->
+      </div>
+      <p class="px-5 pb-4 text-[11px] text-slate-400" id="materialsEmptyHint">Nenhum material adicionado. Use o botão acima se foi utilizada alguma peça ou insumo.</p>
+    </section>
+
+    <!-- SEÇÃO 4: FOTOS -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
           <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">4</span>
-          <h2 class="text-white font-bold text-sm sm:text-base uppercase tracking-wide">Atividades Executadas</h2>
+          <h2 class="text-white font-bold text-sm uppercase tracking-wide">Fotos</h2>
         </div>
-        <button type="button" onclick="addActivityRow()" class="bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
-          <i class="fa-solid fa-plus"></i> Adicionar Atividade
-        </button>
-      </div>
-
-      <div class="p-5 space-y-3" id="activitiesContainer">
-        <!-- Linhas dinâmicas inseridas via JS -->
-      </div>
-    </section>
-
-    <!-- SEÇÃO 5: MATERIAIS / PEÇAS UTILIZADAS -->
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">5</span>
-          <h2 class="text-white font-bold text-sm sm:text-base uppercase tracking-wide">Materiais / Peças Utilizadas</h2>
-        </div>
-        <button type="button" onclick="addMaterialRow()" class="bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
-          <i class="fa-solid fa-plus"></i> Adicionar Material
-        </button>
-      </div>
-
-      <div class="p-5 space-y-3" id="materialsContainer">
-        <!-- Linhas dinâmicas inseridas via JS -->
-      </div>
-    </section>
-
-    <!-- SEÇÃO 6: REGISTRO FOTOGRÁFICO -->
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">6</span>
-          <h2 class="text-white font-bold text-sm sm:text-base uppercase tracking-wide">Registro Fotográfico Técnico</h2>
-        </div>
-        <button type="button" onclick="addExtraPhotoCard()" class="bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
-          <i class="fa-solid fa-camera-retro"></i> + Foto Extra
-        </button>
-      </div>
-
-      <div class="p-5 space-y-6">
-        <!-- Grid com os 5 registros fotográficos principais -->
-        <div id="standardPhotosGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <!-- Renderizado dinamicamente via JS para as 5 categorias obrigatórias -->
-        </div>
-
-        <!-- Container de Fotos Extras Opcionais -->
-        <div id="extraPhotosWrapper" class="hidden space-y-3 pt-4 border-t border-slate-200">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-mcj-navy flex items-center gap-1.5">
-              <i class="fa-solid fa-images text-mcj-amberDark"></i> Evidências Fotográficas Adicionais
-            </h3>
-          </div>
-          <div id="extraPhotosGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <!-- Cards extras inseridos via JS -->
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SEÇÃO 7: CONCLUSÃO E RECOMENDAÇÕES -->
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center gap-2.5">
-        <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">7</span>
-        <h2 class="text-white font-bold text-sm sm:text-base uppercase tracking-wide">Conclusão e Recomendações Técnicas</h2>
       </div>
 
       <div class="p-5">
-        <textarea id="conclusionText" rows="3" class="w-full rounded-xl border border-slate-300 p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Parecer técnico final, condições de liberação do equipamento e recomendações preventivas..."></textarea>
+        <div id="photosGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Cards de fotos + tile "adicionar" renderizados via JS -->
+        </div>
+        <input type="file" id="photoFileInput" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
       </div>
     </section>
 
-    <!-- SEÇÃO 8: APROVAÇÃO E ASSINATURAS DIGITAIS -->
+    <!-- SEÇÃO 5: CONCLUSÃO E ASSINATURA -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center gap-2.5">
-        <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">8</span>
-        <h2 class="text-white font-bold text-sm sm:text-base uppercase tracking-wide">Aprovação e Assinaturas</h2>
+        <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">5</span>
+        <h2 class="text-white font-bold text-sm uppercase tracking-wide">Conclusão e Assinatura</h2>
       </div>
 
-      <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Assinatura 1: Técnico Responsável -->
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold uppercase text-mcj-navy flex items-center gap-1.5">
-              <i class="fa-solid fa-signature text-mcj-amberDark"></i> Técnico Responsável (MCJ)
-            </span>
-            <button type="button" onclick="clearSignature('tech')" class="text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg font-medium transition">
-              Limpar Assinatura
-            </button>
-          </div>
-          <div class="bg-white border border-slate-300 rounded-xl overflow-hidden">
-            <canvas id="techSignatureCanvas" class="signature-pad w-full h-36 block"></canvas>
-          </div>
-          <input type="text" id="techSignName" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Nome legível do Técnico Responsável">
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Conclusão / Observações finais</label>
+          <textarea id="conclusionText" rows="3" class="w-full rounded-xl border border-slate-300 p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Parecer técnico final e recomendações..."></textarea>
         </div>
 
-        <!-- Assinatura 2: Solicitante / Responsável da Área -->
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold uppercase text-mcj-navy flex items-center gap-1.5">
-              <i class="fa-solid fa-signature text-mcj-amberDark"></i> Solicitante / Responsável da Área
-            </span>
-            <button type="button" onclick="clearSignature('client')" class="text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg font-medium transition">
-              Limpar Assinatura
-            </button>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Assinatura 1: Técnico -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase text-mcj-navy flex items-center gap-1.5">
+                <i class="fa-solid fa-signature text-mcj-amberDark"></i> Técnico
+              </span>
+              <button type="button" onclick="clearSignature('tech')" class="text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg font-medium transition">
+                Limpar
+              </button>
+            </div>
+            <div class="bg-white border border-slate-300 rounded-xl overflow-hidden">
+              <canvas id="techSignatureCanvas" class="signature-pad w-full h-32 block"></canvas>
+            </div>
+            <input type="text" id="techSignName" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Nome legível do técnico">
           </div>
-          <div class="bg-white border border-slate-300 rounded-xl overflow-hidden">
-            <canvas id="clientSignatureCanvas" class="signature-pad w-full h-36 block"></canvas>
+
+          <!-- Assinatura 2: Cliente (opcional) -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase text-mcj-navy flex items-center gap-1.5">
+                <i class="fa-solid fa-signature text-mcj-amberDark"></i> Cliente <span class="normal-case font-medium text-slate-400 text-[10px]">(se disponível)</span>
+              </span>
+              <button type="button" onclick="clearSignature('client')" class="text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg font-medium transition">
+                Limpar
+              </button>
+            </div>
+            <div class="bg-white border border-slate-300 rounded-xl overflow-hidden">
+              <canvas id="clientSignatureCanvas" class="signature-pad w-full h-32 block"></canvas>
+            </div>
+            <input type="text" id="clientSignName" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Nome legível do cliente">
           </div>
-          <input type="text" id="clientSignName" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Nome legível do Solicitante / Cliente">
         </div>
       </div>
     </section>
@@ -478,12 +413,12 @@
     <!-- BARRA DE AÇÕES FINAIS -->
     <div class="sticky bottom-3 z-30 bg-mcj-navy/95 backdrop-blur-md text-white p-3.5 rounded-2xl shadow-2xl border border-mcj-amber/50 flex flex-col sm:flex-row items-center justify-between gap-3">
       <div class="text-xs text-slate-300 hidden md:block">
-        <strong class="text-mcj-amber">Pronto para finalizar?</strong> Visualize o documento A4 ou exporte o PDF para compartilhar via WhatsApp, Teams ou E-mail.
+        <strong class="text-mcj-amber">Pronto?</strong> Visualize o documento A4 ou exporte o PDF para compartilhar via WhatsApp, Teams ou E-mail.
       </div>
       <div class="w-full sm:w-auto flex flex-col sm:flex-row items-center gap-2.5">
         <button type="button" onclick="openPreviewModal()" class="w-full sm:w-auto bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm px-5 py-3 rounded-xl transition flex items-center justify-center gap-2 border border-slate-500">
           <i class="fa-solid fa-eye text-mcj-amber"></i>
-          <span>Visualizar Relatório A4</span>
+          <span>Visualizar</span>
         </button>
 
         <button type="button" onclick="generateAndOpenShareModal()" class="w-full sm:w-auto bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-extrabold text-sm px-6 py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-lg">
@@ -530,14 +465,22 @@
 
       <!-- PAINEL DE COMPARTILHAMENTO EXTERNO -->
       <div id="sharePanel" class="bg-white rounded-2xl p-5 border-2 border-mcj-amber shadow-xl no-print">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
           <h4 class="font-extrabold text-mcj-navy text-sm sm:text-base flex items-center gap-2">
             <i class="fa-solid fa-paper-plane text-mcj-amberDark"></i>
-            Enviar / Compartilhar Relatório Externamente
+            Enviar / Compartilhar Relatório
           </h4>
           <span id="pdfReadyBadge" class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full">
             <i class="fa-solid fa-circle-check"></i> Documento Pronto
           </span>
+        </div>
+
+        <!-- Status do salvamento automático no Drive: visível, não some sozinho em caso de falha -->
+        <div id="driveSaveStatus" class="hidden mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap">
+          <span id="driveSaveStatusText" class="flex items-center gap-2"></span>
+          <button type="button" id="driveSaveRetryBtn" onclick="retentarSalvarNoDrive()" class="hidden bg-white/90 hover:bg-white text-rose-700 font-bold text-xs px-3 py-1.5 rounded-lg transition">
+            <i class="fa-solid fa-rotate-right"></i> Tentar novamente
+          </button>
         </div>
 
         <p class="text-xs text-slate-600 mb-4">
@@ -545,31 +488,26 @@
         </p>
 
         <div id="shareButtonsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          <!-- Botão Principal: Web Share API com Anexo PDF -->
           <button type="button" onclick="shareNativePDF()" class="bg-mcj-navy hover:bg-mcj-dark text-white font-bold text-xs p-3 rounded-xl flex items-center justify-center gap-2 border-b-4 border-mcj-amber transition shadow">
             <i class="fa-solid fa-file-arrow-up text-mcj-amber text-base"></i>
             <span>Compartilhar Arquivo PDF</span>
           </button>
 
-          <!-- WhatsApp -->
           <button type="button" onclick="shareViaWhatsApp()" class="bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs p-3 rounded-xl flex items-center justify-center gap-2 transition shadow">
             <i class="fa-brands fa-whatsapp text-base"></i>
             <span>Enviar p/ WhatsApp</span>
           </button>
 
-          <!-- Microsoft Teams -->
           <button type="button" onclick="shareViaTeams()" class="bg-[#5059C9] hover:bg-[#4048b0] text-white font-bold text-xs p-3 rounded-xl flex items-center justify-center gap-2 transition shadow">
             <i class="fa-solid fa-users text-base"></i>
             <span>Enviar p/ Teams</span>
           </button>
 
-          <!-- E-mail -->
           <button type="button" onclick="shareViaEmail()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs p-3 rounded-xl flex items-center justify-center gap-2 transition shadow">
             <i class="fa-solid fa-envelope text-base"></i>
             <span>Enviar por E-mail</span>
           </button>
 
-          <!-- Copiar Resumo -->
           <button type="button" onclick="copyReportSummary()" class="bg-slate-200 hover:bg-slate-300 text-mcj-navy font-bold text-xs p-3 rounded-xl flex items-center justify-center gap-2 transition">
             <i class="fa-solid fa-copy text-base"></i>
             <span>Copiar Resumo</span>
@@ -586,39 +524,35 @@
           <div class="pdf-section border-2 border-mcj-navy rounded-lg overflow-hidden mb-4">
             <div class="bg-mcj-navy text-white p-4 flex items-center justify-between border-b-4 border-mcj-amber">
               <div class="flex items-center gap-3.5">
-                <!-- Logo MCJ em PNG (compatível 100% com html2canvas / html2pdf e impressão) -->
                 <img id="pdfHeaderLogo" src="" alt="Logo MCJ Eletrônica Industrial" class="mcj-logo-target rounded-xl shrink-0" style="width: 60px; height: 60px; display: block; object-fit: contain;" />
-
                 <div>
-                  <p class="text-[10px] font-bold tracking-widest text-mcj-amber uppercase">MCJ Eletrônica Industrial • Gestão de Manutenção</p>
+                  <p class="text-[10px] font-bold tracking-widest text-mcj-amber uppercase">MCJ Eletrônica Industrial</p>
                   <h1 class="text-lg font-extrabold tracking-tight text-white uppercase leading-tight">Relatório Técnico de Manutenção</h1>
-                  <p class="text-[11px] text-slate-300 mt-0.5">Registro de Atendimento Técnico em Campo (Preventiva / Corretiva)</p>
+                  <p class="text-[11px] text-slate-300 mt-0.5">Registro de Atendimento Técnico em Campo</p>
                 </div>
               </div>
-
               <div class="text-right hidden sm:block">
                 <span class="inline-block bg-mcj-amber text-mcj-dark font-extrabold text-[10px] px-2.5 py-1 rounded uppercase tracking-wider">Documento Técnico</span>
                 <p class="text-[10px] text-slate-300 mt-1">Automação & Eletrônica Industrial</p>
               </div>
             </div>
 
-            <!-- Faixa de Metadados -->
             <table class="report-table">
               <thead>
                 <tr>
                   <th style="width: 25%;">Nº do Relatório</th>
                   <th style="width: 25%;">Data</th>
-                  <th style="width: 25%;">Tipo de Manutenção</th>
+                  <th style="width: 25%;">Tipo</th>
                   <th style="width: 25%;">Status</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td class="font-mono font-bold text-mcj-navy text-xs" id="pdf_reportNumber">RM-2026-001</td>
-                  <td class="font-semibold" id="pdf_reportDate">30/11/2026</td>
-                  <td class="font-semibold" id="pdf_maintenanceType">Preventiva</td>
+                  <td class="font-mono font-bold text-mcj-navy text-xs" id="pdf_reportNumber">-</td>
+                  <td class="font-semibold" id="pdf_reportDate">-</td>
+                  <td class="font-semibold" id="pdf_maintenanceType">-</td>
                   <td>
-                    <span id="pdf_reportStatus" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-900">Concluída</span>
+                    <span id="pdf_reportStatus" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-900">-</span>
                   </td>
                 </tr>
               </tbody>
@@ -628,33 +562,31 @@
           <!-- SEÇÃO 1 -->
           <div class="pdf-section mb-4">
             <div class="section-bar">
-              <span>1. Identificação do Solicitante e do Equipamento</span>
+              <span>1. Identificação do Atendimento</span>
             </div>
             <table class="report-table">
               <tbody>
                 <tr>
-                  <td class="report-label-cell">Solicitante</td>
-                  <td class="report-value-cell" id="pdf_requester">-</td>
-                  <td class="report-label-cell">Setor / Unidade</td>
-                  <td class="report-value-cell" id="pdf_department">-</td>
-                </tr>
-                <tr>
                   <td class="report-label-cell">Técnico responsável</td>
                   <td class="report-value-cell font-semibold" id="pdf_technician">-</td>
+                  <td class="report-label-cell">Cliente / Solicitante</td>
+                  <td class="report-value-cell" id="pdf_requester">-</td>
+                </tr>
+                <tr>
                   <td class="report-label-cell">Local</td>
                   <td class="report-value-cell" id="pdf_location">-</td>
-                </tr>
-                <tr>
                   <td class="report-label-cell">Equipamento</td>
                   <td class="report-value-cell font-semibold" id="pdf_equipment">-</td>
-                  <td class="report-label-cell">Patrimônio / TAG</td>
-                  <td class="report-value-cell font-mono" id="pdf_assetTag">-</td>
                 </tr>
                 <tr>
-                  <td class="report-label-cell">Fabricante / Modelo</td>
-                  <td class="report-value-cell" id="pdf_manufacturerModel">-</td>
-                  <td class="report-label-cell">Nº de série</td>
-                  <td class="report-value-cell font-mono" id="pdf_serialNumber">-</td>
+                  <td class="report-label-cell">Início</td>
+                  <td class="report-value-cell" id="pdf_startTime">-</td>
+                  <td class="report-label-cell">Término</td>
+                  <td class="report-value-cell" id="pdf_endTime">-</td>
+                </tr>
+                <tr>
+                  <td class="report-label-cell">Tempo total</td>
+                  <td class="report-value-cell font-bold text-mcj-navy" colspan="3" id="pdf_totalDuration">-</td>
                 </tr>
               </tbody>
             </table>
@@ -663,65 +595,24 @@
           <!-- SEÇÃO 2 -->
           <div class="pdf-section mb-4">
             <div class="section-bar">
-              <span>2. Informações do Atendimento</span>
+              <span>2. Descrição e Atividades Realizadas</span>
             </div>
-            <table class="report-table">
-              <tbody>
-                <tr>
-                  <td class="report-label-cell">Abertura</td>
-                  <td class="report-value-cell" id="pdf_startTime">-</td>
-                  <td class="report-label-cell">Conclusão</td>
-                  <td class="report-value-cell" id="pdf_endTime">-</td>
-                </tr>
-                <tr>
-                  <td class="report-label-cell">Prioridade</td>
-                  <td class="report-value-cell font-semibold" id="pdf_priority">-</td>
-                  <td class="report-label-cell">Tempo total</td>
-                  <td class="report-value-cell font-bold text-mcj-navy" id="pdf_totalDuration">-</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="border border-slate-300 bg-slate-50/50 p-2.5 text-[11px] leading-relaxed text-slate-800 whitespace-pre-line mb-2" id="pdf_problemDescription">-</div>
+            <ul class="text-[11px] leading-relaxed text-slate-800 list-disc pl-5 space-y-0.5" id="pdf_activitiesList">
+              <!-- Preenchido via JS -->
+            </ul>
           </div>
 
           <!-- SEÇÃO 3 -->
-          <div class="pdf-section mb-4">
+          <div class="pdf-section mb-4" id="pdf_materialsSection">
             <div class="section-bar">
-              <span>3. Descrição da Solicitação / Defeito</span>
-            </div>
-            <div class="border border-slate-300 bg-slate-50/50 p-2.5 text-[11px] leading-relaxed text-slate-800 whitespace-pre-line min-h-[44px]" id="pdf_problemDescription">-</div>
-          </div>
-
-          <!-- SEÇÃO 4 -->
-          <div class="pdf-section mb-4">
-            <div class="section-bar">
-              <span>4. Atividades Executadas</span>
+              <span>3. Materiais Utilizados</span>
             </div>
             <table class="report-table">
               <thead>
                 <tr>
-                  <th style="width: 28%;">Atividade / Inspeção</th>
-                  <th style="width: 56%;">Descrição / Parecer Técnico</th>
-                  <th style="width: 16%;">Status</th>
-                </tr>
-              </thead>
-              <tbody id="pdf_activitiesBody">
-                <!-- Preenchido via JS -->
-              </tbody>
-            </table>
-          </div>
-
-          <!-- SEÇÃO 5 -->
-          <div class="pdf-section mb-4">
-            <div class="section-bar">
-              <span>5. Materiais / Peças Utilizadas</span>
-            </div>
-            <table class="report-table">
-              <thead>
-                <tr>
-                  <th style="width: 10%;">Item</th>
-                  <th style="width: 48%;">Descrição</th>
-                  <th style="width: 16%;">Quantidade</th>
-                  <th style="width: 26%;">Observação</th>
+                  <th style="width: 70%;">Material / Peça</th>
+                  <th style="width: 30%;">Quantidade</th>
                 </tr>
               </thead>
               <tbody id="pdf_materialsBody">
@@ -730,45 +621,35 @@
             </table>
           </div>
 
-          <!-- SEÇÃO 6 -->
-          <div class="mb-4">
+          <!-- SEÇÃO 4 -->
+          <div class="mb-4" id="pdf_photosSection">
             <div class="section-bar pdf-section">
-              <span>6. Registro Fotográfico Técnico</span>
+              <span>4. Fotos</span>
             </div>
             <div id="pdf_photosContainer" class="grid grid-cols-2 gap-2.5">
               <!-- Quadros fotográficos renderizados via JS com break-inside: avoid -->
             </div>
           </div>
 
-          <!-- SEÇÃO 7 -->
+          <!-- SEÇÃO 5 -->
           <div class="pdf-section mb-4">
             <div class="section-bar">
-              <span>7. Conclusão e Recomendações</span>
+              <span>5. Conclusão e Assinatura</span>
             </div>
-            <div class="border border-slate-300 bg-slate-50/50 p-2.5 text-[11px] leading-relaxed text-slate-800 whitespace-pre-line min-h-[48px]" id="pdf_conclusionText">-</div>
-          </div>
-
-          <!-- SEÇÃO 8 -->
-          <div class="pdf-section mb-4">
-            <div class="section-bar">
-              <span>8. Aprovação</span>
-            </div>
+            <div class="border border-slate-300 bg-slate-50/50 p-2.5 text-[11px] leading-relaxed text-slate-800 whitespace-pre-line min-h-[40px] mb-3" id="pdf_conclusionText">-</div>
             <div class="grid grid-cols-2 gap-4 pt-1">
-              <!-- Bloco Técnico -->
               <div class="border border-slate-300 rounded p-3 text-center bg-white">
                 <div class="h-20 flex items-center justify-center border-b border-slate-400 mb-1.5">
                   <img id="pdf_techSignImg" src="" alt="Assinatura Técnico" class="hidden max-h-16 object-contain">
                 </div>
-                <p class="text-[10px] font-bold uppercase text-mcj-navy">Técnico Responsável • MCJ</p>
+                <p class="text-[10px] font-bold uppercase text-mcj-navy">Técnico • MCJ</p>
                 <p class="text-[11px] font-semibold text-slate-800 mt-0.5" id="pdf_techSignName">-</p>
               </div>
-
-              <!-- Bloco Solicitante -->
               <div class="border border-slate-300 rounded p-3 text-center bg-white">
                 <div class="h-20 flex items-center justify-center border-b border-slate-400 mb-1.5">
-                  <img id="pdf_clientSignImg" src="" alt="Assinatura Solicitante" class="hidden max-h-16 object-contain">
+                  <img id="pdf_clientSignImg" src="" alt="Assinatura Cliente" class="hidden max-h-16 object-contain">
                 </div>
-                <p class="text-[10px] font-bold uppercase text-mcj-navy">Solicitante / Responsável da Área</p>
+                <p class="text-[10px] font-bold uppercase text-mcj-navy">Cliente / Solicitante</p>
                 <p class="text-[11px] font-semibold text-slate-800 mt-0.5" id="pdf_clientSignName">-</p>
               </div>
             </div>
@@ -841,10 +722,6 @@
         </div>
       </div>
 
-      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900">
-        <strong>Dica para uso em campo:</strong> Para instalar o ícone na tela inicial, abra este arquivo hospedado em um link (HTTPS, como GitHub Pages, Netlify, Vercel ou servidor interno da empresa).
-      </div>
-
       <div class="flex justify-end">
         <button type="button" onclick="closeInstallGuideModal()" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-mcj-navy text-white hover:bg-mcj-dark transition">
           Entendi
@@ -855,21 +732,13 @@
 
   <!-- ==================== SCRIPTS DA APLICAÇÃO ==================== -->
   <script>
-    // Chave de armazenamento local
-    const STORAGE_KEY = 'mcj_maintenance_report_v1';
+    // Chave de armazenamento local (v2: estrutura de campos simplificada em 01/12)
+    const STORAGE_KEY = 'mcj_maintenance_report_v2';
 
-    // Categorias fotográficas padrão solicitadas
-    const STANDARD_PHOTO_CATEGORIES = [
-      { key: 'equipamento', label: '1. Equipamento', hint: 'Visão geral e identificação do equipamento' },
-      { key: 'componente', label: '2. Componente danificado', hint: 'Detalhe da peça, placa ou módulo avariado' },
-      { key: 'antes', label: '3. Defeito encontrado (antes)', hint: 'Condição inicial encontrada antes da intervenção' },
-      { key: 'depois', label: '4. Defeito sanado (depois)', hint: 'Condição final após o reparo/manutenção' },
-      { key: 'material', label: '5. Material utilizado', hint: 'Peças, insumos ou componentes aplicados' }
-    ];
-
-    // Estado global em memória para fotos e PDF gerado
-    let standardPhotos = {};
-    let extraPhotos = [];
+    // Estado global em memória para fotos e PDF gerado.
+    // Fotos agora são uma lista única e flexível (sem categorias fixas obrigatórias):
+    // o técnico simplesmente adiciona quantas fotos forem relevantes.
+    let photos = [];
     let generatedPdfBlob = null;
     let generatedPdfFileName = 'Relatorio_Manutencao_MCJ.pdf';
 
@@ -889,11 +758,16 @@
 
     // Envia dados para o Web App via formulário HTML oculto + iframe de destino.
     // Necessário porque chamadas fetch() cross-origin (deste domínio GitHub Pages
-    // para script.google.com) são bloqueadas pelo navegador mesmo em modo
-    // 'no-cors'; um submit de <form> comum não é sujeito a essa restrição de
-    // CORS. Como consequência, não é possível ler a resposta do servidor aqui —
-    // mas o evento "load" do iframe avisa quando a resposta chegou (mesmo sem
-    // poder ler o conteúdo), o que usamos para saber quando o envio terminou.
+    // para script.google.com) são bloqueadas pelo navegador (confirmado em teste
+    // ao vivo, em modo 'cors' e 'no-cors', com e sem Content-Type simples — o
+    // request não chega a executar no servidor). Um submit de <form> comum não é
+    // sujeito a essa restrição. Como consequência, não é possível ler a resposta
+    // do servidor aqui — mas o evento "load" do iframe avisa quando a resposta
+    // chegou (mesmo sem poder ler o conteúdo), o que usamos para saber quando o
+    // envio terminou. Resolve com { via: 'loads' } quando os 2 "load" esperados
+    // disparam (sinal forte de que a resposta real do Apps Script chegou), ou
+    // { via: 'timeout' } se o tempo de segurança esgotar antes disso (sinal de
+    // que algo pode ter dado errado).
     function enviarViaFormOculto(url, dados) {
       return new Promise((resolve) => {
         const iframeName = 'drive_sink_' + Date.now();
@@ -902,11 +776,11 @@
         // Importante: NÃO usar display:none aqui. Vários navegadores móveis
         // (principalmente em modo app instalado / economia de dados) deixam de
         // carregar/navegar um iframe com display:none, tratando-o como "não
-        // precisa renderizar, então não precisa buscar" — isso faz a navegação
-        // do form (e portanto o POST) nunca completar de verdade no celular,
-        // mesmo funcionando sempre no PC. Em vez disso, deixamos o iframe com
-        // tamanho mínimo e fora da tela, mas tecnicamente "visível" para o
-        // motor de renderização continuar carregando seu conteúdo normalmente.
+        // precisa renderizar, então não precisa buscar" — isso pode impedir a
+        // navegação do form (e portanto o POST) de completar de verdade no
+        // celular. Em vez disso, deixamos o iframe com tamanho mínimo e fora da
+        // tela, mas tecnicamente "visível" para o motor de renderização
+        // continuar carregando seu conteúdo normalmente.
         iframe.style.position = 'fixed';
         iframe.style.left = '-9999px';
         iframe.style.top = '0';
@@ -917,22 +791,18 @@
         iframe.setAttribute('aria-hidden', 'true');
 
         let concluido = false;
-        // O iframe recém-criado dispara um primeiro "load" espúrio, da sua
-        // página em branco inicial (about:blank) — medido na prática, esse
-        // primeiro "load" pode disparar DEPOIS do form.submit() (a ordem não é
-        // garantida), então não dá pra distinguir pelo momento em que ocorre.
-        // A única forma confiável é contar: o 1º "load" é sempre descartado, e
-        // só o 2º (a resposta real do Apps Script) conclui o envio.
         let totalLoads = 0;
-        const finalizar = () => {
+        const finalizar = (via) => {
           if (concluido) return;
           concluido = true;
-          resolve();
+          resolve({ via });
           setTimeout(() => { form.remove(); iframe.remove(); }, 1000);
         };
         const aoCarregar = () => {
           totalLoads++;
-          if (totalLoads >= 2) finalizar();
+          // O 1º "load" é sempre espúrio (página em branco inicial do iframe,
+          // about:blank) — só o 2º é a resposta real do Apps Script.
+          if (totalLoads >= 2) finalizar('loads');
         };
 
         iframe.addEventListener('load', aoCarregar);
@@ -942,7 +812,6 @@
         form.method = 'POST';
         form.action = url;
         form.target = iframeName;
-        // Mesmo motivo do iframe acima: evitar display:none no form também.
         form.style.position = 'fixed';
         form.style.left = '-9999px';
         form.style.top = '0';
@@ -963,17 +832,16 @@
 
         // Rede de segurança: nunca trava o app indefinidamente. Generoso porque
         // relatórios reais (com várias fotos) podem levar bem mais tempo que um
-        // teste pequeno para o Apps Script processar (medido: ~6s só pra um
-        // payload de ~400KB nos bastidores do Apps Script).
-        setTimeout(finalizar, 45000);
+        // teste pequeno para o Apps Script processar.
+        setTimeout(() => finalizar('timeout'), 45000);
       });
     }
 
     // Habilita/desabilita os botões de compartilhamento durante o envio ao Drive.
     // Importante no celular: tocar em "Compartilhar" aciona o Web Share API
     // nativo, que pode suspender a aba em segundo plano e interromper o envio
-    // (multi-MB, com fotos) antes de ele terminar — por isso os botões ficam
-    // bloqueados até o envio ao Drive concluir (ou expirar o tempo de segurança).
+    // antes de ele terminar — por isso os botões ficam bloqueados até o envio ao
+    // Drive concluir (ou expirar o tempo de segurança).
     function definirBotoesCompartilhamentoHabilitados(habilitado) {
       const grid = document.getElementById('shareButtonsGrid');
       if (!grid) return;
@@ -984,34 +852,66 @@
       });
     }
 
+    // Mostra o status do salvamento no Drive de forma persistente e visível
+    // (não é um toast que some sozinho) — essencial para diagnosticar falhas
+    // reais relatadas pelo usuário no celular.
+    function definirStatusSalvamentoDrive(estado, detalhe) {
+      const box = document.getElementById('driveSaveStatus');
+      const text = document.getElementById('driveSaveStatusText');
+      const retryBtn = document.getElementById('driveSaveRetryBtn');
+      if (!box || !text || !retryBtn) return;
+
+      box.classList.remove('hidden');
+      retryBtn.classList.add('hidden');
+
+      if (estado === 'enviando') {
+        box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-amber-50 border border-amber-200 text-amber-900';
+        text.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando cópia para o Drive... pode levar alguns segundos, não feche o app.';
+      } else if (estado === 'sucesso') {
+        box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-emerald-50 border border-emerald-200 text-emerald-900';
+        text.innerHTML = '<i class="fa-solid fa-circle-check"></i> Cópia salva no Drive (Base de Dados &gt; PDFs Gerados).';
+      } else if (estado === 'falha') {
+        box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-rose-50 border border-rose-200 text-rose-900';
+        text.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Não foi possível confirmar o salvamento no Drive' + (detalhe ? ` (${escapeHtml(detalhe)})` : '') + '. O relatório pode ser compartilhado normalmente mesmo assim.';
+        retryBtn.classList.remove('hidden');
+      }
+    }
+
     // Envia uma cópia do PDF já gerado para o Drive (Base de Dados > PDFs Gerados),
     // nomeado como "Solicitante_Técnico_Data.pdf". Bloqueia os botões de
     // compartilhamento enquanto o envio está em andamento (ver nota acima) e os
-    // libera assim que o envio termina (com sucesso, erro ou tempo esgotado).
+    // libera assim que o envio termina (com sucesso, erro ou tempo esgotado) —
+    // o compartilhamento nunca fica refém do salvamento no Drive.
     async function salvarPdfNoDrive(blob) {
       definirBotoesCompartilhamentoHabilitados(false);
-      const badge = document.getElementById('pdfReadyBadge');
-      const badgeOriginal = badge ? badge.innerHTML : null;
+      definirStatusSalvamentoDrive('enviando');
       try {
         const d = collectFormData();
         const base64 = await blobParaBase64(blob);
         const dataFormatada = formatDateBR(d.reportDate).replace(/\//g, '-');
-        const nomeEsperado = `${d.requester || ''}_${d.technician || ''}_${dataFormatada}.pdf`;
-        if (badge) badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando cópia ao Drive...';
-        await enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, {
+        const resultado = await enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, {
           action: 'salvarPdfApontamento',
           solicitante: d.requester || '',
           tecnico: d.technician || '',
           data: dataFormatada,
           base64: base64
         });
-        showToast(`Cópia enviada ao Drive (Base de Dados > PDFs Gerados): ${nomeEsperado}`);
+        if (resultado && resultado.via === 'loads') {
+          definirStatusSalvamentoDrive('sucesso');
+        } else {
+          definirStatusSalvamentoDrive('falha', 'tempo esgotado sem confirmação');
+        }
       } catch (err) {
         console.warn('Não foi possível salvar automaticamente o PDF no Drive:', err);
+        definirStatusSalvamentoDrive('falha', String(err && err.message || err));
       } finally {
-        if (badge && badgeOriginal) badge.innerHTML = badgeOriginal;
         definirBotoesCompartilhamentoHabilitados(true);
       }
+    }
+
+    function retentarSalvarNoDrive() {
+      if (!generatedPdfBlob) return;
+      salvarPdfNoDrive(generatedPdfBlob);
     }
 
     // Estado dos pads de assinatura
@@ -1021,10 +921,6 @@
     };
 
     // ==================== GERAÇÃO DO LOGOTIPO MCJ EM PNG ====================
-    // Desenha o emblema completo (fundo navy + trilhas de circuito + M [chip C] J + subtítulo)
-    // num contexto de canvas já criado. `opts.rounded` controla se o fundo tem cantos
-    // arredondados (versão "any", usada na UI) ou é um quadrado cheio (versão "maskable",
-    // para o ícone adaptável do Android não cortar o conteúdo ao aplicar a máscara).
     function drawMCJEmblem(ctx, size, opts) {
       opts = opts || {};
       const rounded = opts.rounded !== false;
@@ -1046,16 +942,13 @@
         ctx.clip();
       }
 
-      // Fundo azul-acinzentado MCJ (tom exato do símbolo oficial)
       ctx.fillStyle = '#384266';
       ctx.fillRect(0, 0, size, size);
 
-      // Espaço de trabalho virtual de 240x240, escalado/centralizado conforme contentScale
       const u = (size / 240) * contentScale;
       const offset = (size - 240 * u) / 2;
       const X = v => offset + v * u;
 
-      // Trilhas de circuito impresso (textura atrás do emblema, tom mais claro que o fundo)
       ctx.strokeStyle = '#4A5578';
       ctx.fillStyle = '#4A5578';
       ctx.lineWidth = Math.max(1, 2.5 * u);
@@ -1087,19 +980,14 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      // Letras M e J (Branco)
       ctx.fillStyle = '#FFFFFF';
       ctx.font = `800 ${84 * u}px Inter, Arial, sans-serif`;
       ctx.fillText('M', X(45), cy);
       ctx.fillText('J', X(195), cy);
 
-      // Microchip central com "C" (recortado como abertura em formato de seta,
-      // igual ao símbolo oficial, e não mais como glifo de fonte)
       const chipW = 51.3 * u, chipH = 45.34 * u;
       const chipX = X(120) - chipW / 2, chipY = cy - chipH / 2;
 
-      // Pinos brancos quadrados (de verdade: mesma medida de largura e altura),
-      // 4 em cima e 4 embaixo, como no original
       const pinSize = 0.14 * chipW, nPins = 4;
       const pinGap = (chipW * 0.78 - nPins * pinSize) / (nPins - 1);
       const pinsTotalW = nPins * pinSize + (nPins - 1) * pinGap;
@@ -1111,17 +999,12 @@
         ctx.fillRect(pinX, chipY + chipH, pinSize, pinSize);
       }
 
-      // Corpo dourado do chip
       const chipR = 0.15 * Math.min(chipW, chipH);
       ctx.beginPath();
       ctx.roundRect(chipX, chipY, chipW, chipH, chipR);
       ctx.fillStyle = '#F2A91B';
       ctx.fill();
 
-      // Abertura do "C": retângulo arredondado + aba em seta apontando para a direita,
-      // preenchidos com a cor de fundo para "furar" o chip dourado. A aba precisa
-      // romper de verdade a borda direita do chip (e passar um pouco além dela),
-      // senão sobra uma tira fina de dourado que "fecha" a abertura em ícones pequenos.
       const insetL = 0.17 * chipW, insetR = 0.19 * chipW;
       const insetT = 0.18 * chipH, insetB = 0.18 * chipH;
       const hx0 = chipX + insetL, hx1 = chipX + chipW - insetR;
@@ -1142,8 +1025,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Subtítulo "ELETRÔNICA INDUSTRIAL" (dourado, com espaçamento entre letras,
-      // encolhido automaticamente até caber na largura disponível)
       const subText = 'ELETRÔNICA INDUSTRIAL';
       const maxW = 206 * u;
       let subSize = 17;
@@ -1166,8 +1047,6 @@
       });
     }
 
-    // Versão "any" (cantos arredondados, conteúdo em escala cheia) — usada nos <img> da UI
-    // (cabeçalho, cabeçalho do PDF, modal de instalação) e no favicon/apple-touch-icon.
     function generateMCJLogoDataUrl() {
       const size = 240;
       const canvas = document.createElement('canvas');
@@ -1178,8 +1057,6 @@
       return canvas.toDataURL('image/png');
     }
 
-    // Versão "maskable" (quadrado cheio, conteúdo recuado) — usada só no ícone do manifesto
-    // PWA, para o recorte adaptável do Android (círculo/squircle) não cortar o emblema.
     function generateMCJMaskableLogoDataUrl() {
       const size = 240;
       const canvas = document.createElement('canvas');
@@ -1225,18 +1102,8 @@
         background_color: '#1B253B',
         theme_color: '#1B253B',
         icons: [
-          {
-            src: logoDataUrl,
-            sizes: '240x240',
-            type: 'image/png',
-            purpose: 'any'
-          },
-          {
-            src: maskableDataUrl || logoDataUrl,
-            sizes: '240x240',
-            type: 'image/png',
-            purpose: 'maskable'
-          }
+          { src: logoDataUrl, sizes: '240x240', type: 'image/png', purpose: 'any' },
+          { src: maskableDataUrl || logoDataUrl, sizes: '240x240', type: 'image/png', purpose: 'maskable' }
         ]
       };
 
@@ -1265,7 +1132,7 @@
     // Inicialização ao carregar a página
     window.addEventListener('DOMContentLoaded', () => {
       applyMCJLogos();
-      renderStandardPhotoCards();
+      renderPhotoCards();
       initSignaturePad('tech', 'techSignatureCanvas');
       initSignaturePad('client', 'clientSignatureCanvas');
 
@@ -1281,7 +1148,6 @@
         initDefaultForm();
       }
 
-      // Auto-save em qualquer alteração de input/select/textarea
       document.querySelector('main').addEventListener('input', () => {
         saveStateToLocalStorage();
       });
@@ -1292,7 +1158,6 @@
       });
     });
 
-    // Inicializa formulário limpo com data atual e número automático
     function initDefaultForm() {
       const today = new Date();
       const yyyy = today.getFullYear();
@@ -1301,24 +1166,16 @@
       document.getElementById('reportDate').value = `${yyyy}-${mm}-${dd}`;
       generateNewReportNumber(false);
 
-      // Reseta fotos padrão e extras
-      standardPhotos = {};
-      STANDARD_PHOTO_CATEGORIES.forEach(cat => {
-        standardPhotos[cat.key] = { dataUrl: '', caption: '' };
-      });
-      extraPhotos = [];
-      renderStandardPhotoCards();
-      renderExtraPhotoCards();
+      photos = [];
+      renderPhotoCards();
 
-      // Adiciona linhas iniciais padrão
       document.getElementById('activitiesContainer').innerHTML = '';
-      addActivityRow('', '', 'Concluído');
+      addActivityRow('');
 
       document.getElementById('materialsContainer').innerHTML = '';
-      addMaterialRow('01', '', '', '');
+      updateMaterialsEmptyHint();
     }
 
-    // Gera número sequencial no padrão RM-AAAA-XXX
     function generateNewReportNumber(notify = true) {
       const year = new Date().getFullYear();
       const randomSeq = String(Math.floor(1 + Math.random() * 899)).padStart(3, '0');
@@ -1329,10 +1186,10 @@
       }
     }
 
-    // Calcula duração automática entre abertura e conclusão
     function calculateDuration() {
       const startVal = document.getElementById('startTime').value;
       const endVal = document.getElementById('endTime').value;
+      const hint = document.getElementById('durationHint');
       if (!startVal || !endVal) return;
 
       const start = new Date(startVal);
@@ -1346,127 +1203,72 @@
         const formatted = hours > 0
           ? `${hours}h${String(mins).padStart(2, '0')}min`
           : `${mins}min`;
-        document.getElementById('totalDuration').value = formatted;
+        if (hint) hint.textContent = `Tempo total: ${formatted}`;
       }
     }
 
-    // ==================== TABELAS DINÂMICAS (SEÇÃO 4 E SEÇÃO 5) ====================
-    function addActivityRow(title = '', desc = '', status = 'Concluído') {
+    function getTotalDurationText() {
+      const hint = document.getElementById('durationHint');
+      if (!hint) return '-';
+      const txt = hint.textContent || '';
+      const match = txt.match(/Tempo total:\s*(.+)/);
+      return match ? match[1] : '-';
+    }
+
+    // ==================== LISTA DINÂMICA: ATIVIDADES (SEÇÃO 2) ====================
+    function addActivityRow(texto = '') {
       const container = document.getElementById('activitiesContainer');
       const row = document.createElement('div');
-      row.className = 'activity-row grid grid-cols-1 md:grid-cols-12 gap-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl items-start';
+      row.className = 'activity-row flex items-start gap-2';
       row.innerHTML = `
-        <div class="md:col-span-4">
-          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1 md:hidden">Atividade</label>
-          <input type="text" class="act-title w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: Inspeção visual / Teste elétrico" value="${escapeHtml(title)}">
-        </div>
-        <div class="md:col-span-5">
-          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1 md:hidden">Descrição / Parecer</label>
-          <input type="text" class="act-desc w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Resultado da verificação ou serviço" value="${escapeHtml(desc)}">
-        </div>
-        <div class="md:col-span-2">
-          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1 md:hidden">Status</label>
-          <select class="act-status w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs sm:text-sm bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-mcj-amber">
-            <option value="Concluído" ${status === 'Concluído' ? 'selected' : ''}>Concluído</option>
-            <option value="Pendente" ${status === 'Pendente' ? 'selected' : ''}>Pendente</option>
-            <option value="Não Aplicável" ${status === 'Não Aplicável' ? 'selected' : ''}>N/A</option>
-          </select>
-        </div>
-        <div class="md:col-span-1 flex justify-end md:justify-center pt-0.5">
-          <button type="button" onclick="removeDynamicRow(this, 'activitiesContainer')" class="text-rose-600 hover:bg-rose-100 p-2 rounded-lg transition" title="Remover atividade">
-            <i class="fa-solid fa-trash-can"></i>
-          </button>
-        </div>
+        <input type="text" class="act-text flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: Inspeção visual, reaperto de bornes, teste em carga..." value="${escapeHtml(texto)}">
+        <button type="button" onclick="removeActivityRow(this)" class="text-rose-600 hover:bg-rose-100 p-2 rounded-lg transition shrink-0" title="Remover">
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
       `;
       container.appendChild(row);
     }
 
-    function addMaterialRow(item = '', desc = '', qty = '', obs = '') {
-      const container = document.getElementById('materialsContainer');
-      const nextNum = item || String(container.children.length + 1).padStart(2, '0');
-      const row = document.createElement('div');
-      row.className = 'material-row grid grid-cols-1 md:grid-cols-12 gap-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl items-start';
-      row.innerHTML = `
-        <div class="md:col-span-1">
-          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1 md:hidden">Item</label>
-          <input type="text" class="mat-item w-full rounded-lg border border-slate-300 px-2 py-2 text-xs sm:text-sm font-mono text-center bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" value="${escapeHtml(nextNum)}">
-        </div>
-        <div class="md:col-span-5">
-          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1 md:hidden">Descrição da Peça / Material</label>
-          <input type="text" class="mat-desc w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: Contator 24VCC / Fusível NH" value="${escapeHtml(desc)}">
-        </div>
-        <div class="md:col-span-2">
-          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1 md:hidden">Quantidade</label>
-          <input type="text" class="mat-qty w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: 02 un." value="${escapeHtml(qty)}">
-        </div>
-        <div class="md:col-span-3">
-          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1 md:hidden">Observação</label>
-          <input type="text" class="mat-obs w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: Estoque MCJ / Cliente" value="${escapeHtml(obs)}">
-        </div>
-        <div class="md:col-span-1 flex justify-end md:justify-center pt-0.5">
-          <button type="button" onclick="removeDynamicRow(this, 'materialsContainer')" class="text-rose-600 hover:bg-rose-100 p-2 rounded-lg transition" title="Remover material">
-            <i class="fa-solid fa-trash-can"></i>
-          </button>
-        </div>
-      `;
-      container.appendChild(row);
-    }
-
-    function removeDynamicRow(btn, containerId) {
-      const container = document.getElementById(containerId);
-      const row = btn.closest('.activity-row, .material-row');
+    function removeActivityRow(btn) {
+      const row = btn.closest('.activity-row');
       if (row) row.remove();
-
-      if (containerId === 'materialsContainer') {
-        Array.from(container.children).forEach((r, idx) => {
-          const itemInput = r.querySelector('.mat-item');
-          if (itemInput) itemInput.value = String(idx + 1).padStart(2, '0');
-        });
-      }
       saveStateToLocalStorage();
     }
 
-    // ==================== UPLOAD E COMPRESSÃO DE FOTOS (SEÇÃO 6) ====================
-    function renderStandardPhotoCards() {
-      const grid = document.getElementById('standardPhotosGrid');
-      if (!grid) return;
-      grid.innerHTML = '';
-
-      STANDARD_PHOTO_CATEGORIES.forEach(cat => {
-        if (!standardPhotos[cat.key]) {
-          standardPhotos[cat.key] = { dataUrl: '', caption: '' };
-        }
-        const item = standardPhotos[cat.key];
-        const hasImg = Boolean(item.dataUrl);
-
-        const card = document.createElement('div');
-        card.className = 'border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-slate-50/70 flex flex-col';
-        card.innerHTML = `
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs font-extrabold uppercase tracking-wider bg-mcj-navy text-mcj-amber px-2.5 py-1 rounded-md">${escapeHtml(cat.label)}</span>
-            <button type="button" onclick="removeStandardPhoto('${cat.key}')" class="${hasImg ? '' : 'hidden'} text-xs text-rose-600 hover:text-rose-800 font-semibold flex items-center gap-1">
-              <i class="fa-solid fa-trash"></i> Remover
-            </button>
-          </div>
-
-          <label for="stdPhotoInput_${cat.key}" class="flex-1 min-h-[190px] rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center p-3 cursor-pointer hover:border-mcj-amber transition relative overflow-hidden group">
-            <div class="${hasImg ? 'hidden' : ''} text-center space-y-1.5">
-              <div class="w-11 h-11 rounded-full bg-mcj-navy/10 text-mcj-navy mx-auto flex items-center justify-center group-hover:bg-mcj-amber group-hover:text-mcj-dark transition">
-                <i class="fa-solid fa-camera text-lg"></i>
-              </div>
-              <p class="text-xs sm:text-sm font-semibold text-slate-700">Tirar Foto ou Escolher Imagem</p>
-              <p class="text-[11px] text-slate-400">${escapeHtml(cat.hint)}</p>
-            </div>
-            <img src="${hasImg ? item.dataUrl : ''}" alt="${escapeHtml(cat.label)}" class="${hasImg ? '' : 'hidden'} w-full h-44 object-contain rounded-lg">
-          </label>
-          <input type="file" id="stdPhotoInput_${cat.key}" accept="image/*" class="hidden" onchange="handleStandardPhotoUpload(event, '${cat.key}')">
-
-          <input type="text" value="${escapeHtml(item.caption)}" oninput="updateStandardPhotoCaption('${cat.key}', this.value)" class="mt-2.5 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Legenda / observação opcional...">
-        `;
-        grid.appendChild(card);
-      });
+    // ==================== LISTA DINÂMICA: MATERIAIS (SEÇÃO 3, OPCIONAL) ====================
+    function addMaterialRow(desc = '', qty = '') {
+      const container = document.getElementById('materialsContainer');
+      const row = document.createElement('div');
+      row.className = 'material-row flex items-start gap-2';
+      row.innerHTML = `
+        <input type="text" class="mat-desc flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: Contator 24VCC / Fusível NH" value="${escapeHtml(desc)}">
+        <input type="text" class="mat-qty w-24 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Qtd." value="${escapeHtml(qty)}">
+        <button type="button" onclick="removeMaterialRow(this)" class="text-rose-600 hover:bg-rose-100 p-2 rounded-lg transition shrink-0" title="Remover">
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
+      `;
+      container.appendChild(row);
+      updateMaterialsEmptyHint();
     }
 
+    function removeMaterialRow(btn) {
+      const row = btn.closest('.material-row');
+      if (row) row.remove();
+      updateMaterialsEmptyHint();
+      saveStateToLocalStorage();
+    }
+
+    function updateMaterialsEmptyHint() {
+      const container = document.getElementById('materialsContainer');
+      const hint = document.getElementById('materialsEmptyHint');
+      if (!container || !hint) return;
+      hint.classList.toggle('hidden', container.children.length > 0);
+    }
+
+    // ==================== UPLOAD E COMPRESSÃO DE FOTOS (SEÇÃO 4) ====================
+    // Lista única e flexível de fotos — sem categorias fixas obrigatórias. O
+    // técnico toca em "Adicionar Foto" e anexa quantas forem necessárias, cada
+    // uma com uma legenda opcional.
     function compressImageFile(file, callback) {
       const reader = new FileReader();
       reader.onload = function(e) {
@@ -1502,109 +1304,69 @@
       reader.readAsDataURL(file);
     }
 
-    function handleStandardPhotoUpload(event, key) {
+    function triggerAddPhoto() {
+      document.getElementById('photoFileInput').click();
+    }
+
+    function handlePhotoUpload(event) {
       const file = event.target.files[0];
+      event.target.value = '';
       if (!file) return;
       compressImageFile(file, (compressedDataUrl) => {
-        standardPhotos[key].dataUrl = compressedDataUrl;
-        renderStandardPhotoCards();
+        photos.push({ dataUrl: compressedDataUrl, caption: '' });
+        renderPhotoCards();
         saveStateToLocalStorage();
       });
     }
 
-    function updateStandardPhotoCaption(key, value) {
-      if (!standardPhotos[key]) standardPhotos[key] = { dataUrl: '', caption: '' };
-      standardPhotos[key].caption = value;
+    function updatePhotoCaption(index, value) {
+      if (!photos[index]) return;
+      photos[index].caption = value;
       saveStateToLocalStorage();
     }
 
-    function removeStandardPhoto(key) {
-      if (standardPhotos[key]) {
-        standardPhotos[key].dataUrl = '';
-      }
-      renderStandardPhotoCards();
+    function removePhoto(index) {
+      photos.splice(index, 1);
+      renderPhotoCards();
       saveStateToLocalStorage();
     }
 
-    // Fotos Extras Opcionais
-    function addExtraPhotoCard(title = '', dataUrl = '', caption = '') {
-      const idx = extraPhotos.length + 1;
-      extraPhotos.push({
-        id: 'extra_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-        title: title || `Evidência Extra ${idx}`,
-        dataUrl: dataUrl || '',
-        caption: caption || ''
-      });
-      renderExtraPhotoCards();
-      saveStateToLocalStorage();
-    }
-
-    function renderExtraPhotoCards() {
-      const wrapper = document.getElementById('extraPhotosWrapper');
-      const grid = document.getElementById('extraPhotosGrid');
-      if (!wrapper || !grid) return;
-
-      if (extraPhotos.length === 0) {
-        wrapper.classList.add('hidden');
-        grid.innerHTML = '';
-        return;
-      }
-
-      wrapper.classList.remove('hidden');
+    function renderPhotoCards() {
+      const grid = document.getElementById('photosGrid');
+      if (!grid) return;
       grid.innerHTML = '';
 
-      extraPhotos.forEach((item, index) => {
-        const hasImg = Boolean(item.dataUrl);
+      photos.forEach((item, index) => {
         const card = document.createElement('div');
-        card.className = 'border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-slate-50/70 flex flex-col';
+        card.className = 'border-2 border-dashed border-slate-300 rounded-2xl p-3 bg-slate-50/70 flex flex-col';
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2 mb-2">
-            <input type="text" value="${escapeHtml(item.title)}" oninput="updateExtraPhotoField(${index}, 'title', this.value)" class="text-xs font-extrabold uppercase tracking-wider bg-mcj-navy text-mcj-amber px-2.5 py-1 rounded-md w-2/3 focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Título da foto extra">
-            <button type="button" onclick="removeExtraPhotoCard(${index})" class="text-xs text-rose-600 hover:text-rose-800 font-semibold flex items-center gap-1 shrink-0">
-              <i class="fa-solid fa-trash"></i> Excluir
+            <span class="text-xs font-extrabold uppercase tracking-wider bg-mcj-navy text-mcj-amber px-2.5 py-1 rounded-md">Foto ${index + 1}</span>
+            <button type="button" onclick="removePhoto(${index})" class="text-xs text-rose-600 hover:text-rose-800 font-semibold flex items-center gap-1">
+              <i class="fa-solid fa-trash"></i> Remover
             </button>
           </div>
-
-          <label for="extraPhotoInput_${index}" class="flex-1 min-h-[180px] rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center p-3 cursor-pointer hover:border-mcj-amber transition relative overflow-hidden group">
-            <div class="${hasImg ? 'hidden' : ''} text-center space-y-1.5">
-              <div class="w-10 h-10 rounded-full bg-mcj-navy/10 text-mcj-navy mx-auto flex items-center justify-center group-hover:bg-mcj-amber group-hover:text-mcj-dark transition">
-                <i class="fa-solid fa-camera text-base"></i>
-              </div>
-              <p class="text-xs font-semibold text-slate-700">Anexar Foto Adicional</p>
-            </div>
-            <img src="${hasImg ? item.dataUrl : ''}" alt="${escapeHtml(item.title)}" class="${hasImg ? '' : 'hidden'} w-full h-40 object-contain rounded-lg">
-          </label>
-          <input type="file" id="extraPhotoInput_${index}" accept="image/*" class="hidden" onchange="handleExtraPhotoUpload(event, ${index})">
-
-          <input type="text" value="${escapeHtml(item.caption)}" oninput="updateExtraPhotoField(${index}, 'caption', this.value)" class="mt-2.5 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Legenda / observação opcional...">
+          <img src="${item.dataUrl}" alt="Foto ${index + 1}" class="w-full h-40 object-contain rounded-lg bg-white border border-slate-200">
+          <input type="text" value="${escapeHtml(item.caption)}" oninput="updatePhotoCaption(${index}, this.value)" class="mt-2.5 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Legenda / observação opcional...">
         `;
         grid.appendChild(card);
       });
+
+      // Tile "Adicionar Foto", sempre por último
+      const addTile = document.createElement('button');
+      addTile.type = 'button';
+      addTile.onclick = triggerAddPhoto;
+      addTile.className = 'border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-white hover:border-mcj-amber hover:bg-amber-50/30 transition flex flex-col items-center justify-center gap-2 min-h-[150px]';
+      addTile.innerHTML = `
+        <div class="w-11 h-11 rounded-full bg-mcj-navy/10 text-mcj-navy flex items-center justify-center">
+          <i class="fa-solid fa-camera text-lg"></i>
+        </div>
+        <span class="text-xs sm:text-sm font-semibold text-slate-700">Tirar Foto ou Escolher Imagem</span>
+      `;
+      grid.appendChild(addTile);
     }
 
-    function handleExtraPhotoUpload(event, index) {
-      const file = event.target.files[0];
-      if (!file || !extraPhotos[index]) return;
-      compressImageFile(file, (compressedDataUrl) => {
-        extraPhotos[index].dataUrl = compressedDataUrl;
-        renderExtraPhotoCards();
-        saveStateToLocalStorage();
-      });
-    }
-
-    function updateExtraPhotoField(index, field, value) {
-      if (!extraPhotos[index]) return;
-      extraPhotos[index][field] = value;
-      saveStateToLocalStorage();
-    }
-
-    function removeExtraPhotoCard(index) {
-      extraPhotos.splice(index, 1);
-      renderExtraPhotoCards();
-      saveStateToLocalStorage();
-    }
-
-    // ==================== ASSINATURA DIGITAL TOUCH/MOUSE (SEÇÃO 8) ====================
+    // ==================== ASSINATURA DIGITAL TOUCH/MOUSE (SEÇÃO 5) ====================
     function initSignaturePad(key, canvasId) {
       const canvas = document.getElementById(canvasId);
       const ctx = canvas.getContext('2d');
@@ -1617,10 +1379,7 @@
         const rect = canvas.getBoundingClientRect();
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
         const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return {
-          x: clientX - rect.left,
-          y: clientY - rect.top
-        };
+        return { x: clientX - rect.left, y: clientY - rect.top };
       };
 
       const startDraw = (e) => {
@@ -1664,7 +1423,6 @@
       const rect = canvas.getBoundingClientRect();
       if (rect.width === 0) return;
 
-      // Salva desenho atual antes de redimensionar
       const tempImg = pad.hasStrokes ? canvas.toDataURL() : null;
 
       canvas.width = rect.width * ratio;
@@ -1716,21 +1474,15 @@
     // ==================== SALVAMENTO LOCAL (localStorage) ====================
     function collectFormData() {
       const activities = [];
-      document.querySelectorAll('.activity-row').forEach(row => {
-        activities.push({
-          title: row.querySelector('.act-title').value,
-          desc: row.querySelector('.act-desc').value,
-          status: row.querySelector('.act-status').value
-        });
+      document.querySelectorAll('.activity-row .act-text').forEach(input => {
+        activities.push(input.value);
       });
 
       const materials = [];
       document.querySelectorAll('.material-row').forEach(row => {
         materials.push({
-          item: row.querySelector('.mat-item').value,
           desc: row.querySelector('.mat-desc').value,
-          qty: row.querySelector('.mat-qty').value,
-          obs: row.querySelector('.mat-obs').value
+          qty: row.querySelector('.mat-qty').value
         });
       });
 
@@ -1739,23 +1491,17 @@
         reportDate: document.getElementById('reportDate').value,
         maintenanceType: document.getElementById('maintenanceType').value,
         reportStatus: document.getElementById('reportStatus').value,
-        requester: document.getElementById('requester').value,
-        department: document.getElementById('department').value,
         technician: document.getElementById('technician').value,
+        requester: document.getElementById('requester').value,
         location: document.getElementById('location').value,
         equipment: document.getElementById('equipment').value,
-        assetTag: document.getElementById('assetTag').value,
-        manufacturerModel: document.getElementById('manufacturerModel').value,
-        serialNumber: document.getElementById('serialNumber').value,
         startTime: document.getElementById('startTime').value,
         endTime: document.getElementById('endTime').value,
-        priority: document.getElementById('priority').value,
-        totalDuration: document.getElementById('totalDuration').value,
+        totalDuration: getTotalDurationText(),
         problemDescription: document.getElementById('problemDescription').value,
         activities,
         materials,
-        standardPhotos,
-        extraPhotos,
+        photos,
         conclusionText: document.getElementById('conclusionText').value,
         techSignName: document.getElementById('techSignName').value,
         clientSignName: document.getElementById('clientSignName').value,
@@ -1781,51 +1527,34 @@
       document.getElementById('reportDate').value = data.reportDate || '';
       document.getElementById('maintenanceType').value = data.maintenanceType || 'Preventiva';
       document.getElementById('reportStatus').value = data.reportStatus || 'Concluída';
-      document.getElementById('requester').value = data.requester || '';
-      document.getElementById('department').value = data.department || '';
       document.getElementById('technician').value = data.technician || '';
+      document.getElementById('requester').value = data.requester || '';
       document.getElementById('location').value = data.location || '';
       document.getElementById('equipment').value = data.equipment || '';
-      document.getElementById('assetTag').value = data.assetTag || '';
-      document.getElementById('manufacturerModel').value = data.manufacturerModel || '';
-      document.getElementById('serialNumber').value = data.serialNumber || '';
       document.getElementById('startTime').value = data.startTime || '';
       document.getElementById('endTime').value = data.endTime || '';
-      document.getElementById('priority').value = data.priority || 'Média';
-      document.getElementById('totalDuration').value = data.totalDuration || '';
       document.getElementById('problemDescription').value = data.problemDescription || '';
+
+      const hint = document.getElementById('durationHint');
+      if (hint) hint.textContent = data.totalDuration ? `Tempo total: ${data.totalDuration}` : 'Tempo total calculado automaticamente.';
 
       const actContainer = document.getElementById('activitiesContainer');
       actContainer.innerHTML = '';
       if (data.activities && data.activities.length) {
-        data.activities.forEach(a => addActivityRow(a.title, a.desc, a.status));
+        data.activities.forEach(a => addActivityRow(a));
       } else {
-        addActivityRow('', '', 'Concluído');
+        addActivityRow('');
       }
 
       const matContainer = document.getElementById('materialsContainer');
       matContainer.innerHTML = '';
       if (data.materials && data.materials.length) {
-        data.materials.forEach(m => addMaterialRow(m.item, m.desc, m.qty, m.obs));
-      } else {
-        addMaterialRow('01', '', '', '');
+        data.materials.forEach(m => addMaterialRow(m.desc, m.qty));
       }
+      updateMaterialsEmptyHint();
 
-      // Restaura as 5 fotos padrão (com migração caso existam dados do formato anterior)
-      standardPhotos = {};
-      STANDARD_PHOTO_CATEGORIES.forEach(cat => {
-        standardPhotos[cat.key] = (data.standardPhotos && data.standardPhotos[cat.key])
-          ? { dataUrl: data.standardPhotos[cat.key].dataUrl || '', caption: data.standardPhotos[cat.key].caption || '' }
-          : { dataUrl: '', caption: '' };
-      });
-      if (!data.standardPhotos) {
-        if (data.photo1) standardPhotos.antes = { dataUrl: data.photo1, caption: data.photoCaption1 || '' };
-        if (data.photo2) standardPhotos.depois = { dataUrl: data.photo2, caption: data.photoCaption2 || '' };
-      }
-      renderStandardPhotoCards();
-
-      extraPhotos = Array.isArray(data.extraPhotos) ? data.extraPhotos : [];
-      renderExtraPhotoCards();
+      photos = Array.isArray(data.photos) ? data.photos : [];
+      renderPhotoCards();
 
       document.getElementById('conclusionText').value = data.conclusionText || '';
       document.getElementById('techSignName').value = data.techSignName || '';
@@ -1851,39 +1580,26 @@
         reportDate: `${yyyy}-${mm}-${dd}`,
         maintenanceType: 'Preventiva',
         reportStatus: 'Concluída',
-        requester: 'Maria Oliveira',
-        department: 'Produção',
         technician: 'Carlos Mendes',
+        requester: 'Maria Oliveira',
         location: 'Linha de envase - Área 02',
-        equipment: 'Painel de Controle / Inversor de Frequência',
-        assetTag: 'PNL-INV-004',
-        manufacturerModel: 'WEG / CFW500 15CV',
-        serialNumber: 'MCJ-2026-0842',
+        equipment: 'Inversor de Frequência WEG CFW500 (TAG INV-014)',
         startTime: `${yyyy}-${mm}-${dd}T08:00`,
         endTime: `${yyyy}-${mm}-${dd}T10:30`,
-        priority: 'Média',
         totalDuration: '2h30min',
-        problemDescription: 'Realizar inspeção preventiva eletrônica no painel de acionamento, verificar aquecimento nos bornes de potência, condições dos ventiladores, limpeza interna dos módulos e parâmetros de operação do inversor.',
+        problemDescription: 'Inspeção preventiva eletrônica no painel de acionamento, verificando aquecimento nos bornes de potência, condições dos ventiladores e parâmetros de operação do inversor.',
         activities: [
-          { title: 'Inspeção visual e termográfica', desc: 'Sem pontos de sobreaquecimento ou danos aparentes nos barramentos.', status: 'Concluído' },
-          { title: 'Reaperto de conexões e bornes', desc: 'Torque conferido nos bornes de força e comando.', status: 'Concluído' },
-          { title: 'Limpeza eletrônica interna', desc: 'Remoção de poeira com ar seco e limpa contato nos cartões.', status: 'Concluído' },
-          { title: 'Verificação dos exaustores', desc: 'Ventilação forçada operando sem ruídos anormais.', status: 'Concluído' },
-          { title: 'Teste operacional em carga', desc: 'Frequência, corrente e tensão nominais estáveis.', status: 'Concluído' }
+          'Inspeção visual e termográfica: sem pontos de sobreaquecimento aparentes',
+          'Reaperto de conexões e bornes de força e comando',
+          'Limpeza eletrônica interna com ar seco e limpa contato',
+          'Teste operacional em carga: frequência e corrente nominais estáveis'
         ],
         materials: [
-          { item: '01', desc: 'Spray Limpa Contato Eletrônico 300ml', qty: '01 un.', obs: 'Consumo técnico MCJ' },
-          { item: '02', desc: 'Pano antiestático industrial e abraçadeiras nylon', qty: '04 un.', obs: 'Organização de chicote' }
+          { desc: 'Spray Limpa Contato Eletrônico 300ml', qty: '01 un.' },
+          { desc: 'Pano antiestático industrial', qty: '04 un.' }
         ],
-        standardPhotos: {
-          equipamento: { dataUrl: '', caption: 'Inversor de Frequência WEG CFW500 - PNL-INV-004' },
-          componente: { dataUrl: '', caption: 'Placa de controle e bornes de potência inspecionados' },
-          antes: { dataUrl: '', caption: 'Acúmulo de poeira nos dissipadores antes da limpeza' },
-          depois: { dataUrl: '', caption: 'Painel limpo, conexões reapertadas e testado em carga' },
-          material: { dataUrl: '', caption: 'Insumos eletrônicos aplicados na preventiva' }
-        },
-        extraPhotos: [],
-        conclusionText: 'A manutenção preventiva eletrônica foi executada integralmente conforme plano técnico da MCJ Eletrônica Industrial. O equipamento foi testado em regime normal de operação e encontra-se liberado para produção. Recomenda-se manter a periodicidade semestral de inspeção.',
+        photos: [],
+        conclusionText: 'Manutenção preventiva executada integralmente. Equipamento testado em regime normal de operação e liberado para produção. Recomenda-se manter a periodicidade semestral de inspeção.',
         techSignName: 'Carlos Mendes',
         clientSignName: 'Maria Oliveira',
         techSignImg: '',
@@ -1945,68 +1661,60 @@
       }
 
       // Seção 1
-      document.getElementById('pdf_requester').textContent = data.requester || '-';
-      document.getElementById('pdf_department').textContent = data.department || '-';
       document.getElementById('pdf_technician').textContent = data.technician || '-';
+      document.getElementById('pdf_requester').textContent = data.requester || '-';
       document.getElementById('pdf_location').textContent = data.location || '-';
       document.getElementById('pdf_equipment').textContent = data.equipment || '-';
-      document.getElementById('pdf_assetTag').textContent = data.assetTag || '-';
-      document.getElementById('pdf_manufacturerModel').textContent = data.manufacturerModel || '-';
-      document.getElementById('pdf_serialNumber').textContent = data.serialNumber || '-';
-
-      // Seção 2
       document.getElementById('pdf_startTime').textContent = formatDateTimeBR(data.startTime);
       document.getElementById('pdf_endTime').textContent = formatDateTimeBR(data.endTime);
-      document.getElementById('pdf_priority').textContent = data.priority || '-';
       document.getElementById('pdf_totalDuration').textContent = data.totalDuration || '-';
 
-      // Seção 3
+      // Seção 2
       document.getElementById('pdf_problemDescription').textContent = data.problemDescription || 'Não informado.';
-
-      // Seção 4 - Atividades
-      const actBody = document.getElementById('pdf_activitiesBody');
-      actBody.innerHTML = '';
-      const validActs = data.activities.filter(a => a.title.trim() || a.desc.trim());
+      const actList = document.getElementById('pdf_activitiesList');
+      actList.innerHTML = '';
+      const validActs = (data.activities || []).filter(a => a && a.trim());
       if (validActs.length === 0) {
-        actBody.innerHTML = '<tr><td colspan="3" class="text-center text-slate-400 italic">Nenhuma atividade registrada.</td></tr>';
+        actList.innerHTML = '<li class="text-slate-400 italic list-none">Nenhuma atividade registrada.</li>';
       } else {
         validActs.forEach(a => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td class="font-semibold text-mcj-navy">${escapeHtml(a.title || '-')}</td>
-            <td>${escapeHtml(a.desc || '-')}</td>
-            <td class="font-bold ${a.status === 'Concluído' ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(a.status)}</td>
-          `;
-          actBody.appendChild(tr);
+          const li = document.createElement('li');
+          li.textContent = a;
+          actList.appendChild(li);
         });
       }
 
-      // Seção 5 - Materiais
+      // Seção 3 - Materiais (seção inteira some do PDF se não houver nenhum)
+      const matSection = document.getElementById('pdf_materialsSection');
       const matBody = document.getElementById('pdf_materialsBody');
       matBody.innerHTML = '';
-      const validMats = data.materials.filter(m => m.desc.trim() || m.qty.trim());
+      const validMats = (data.materials || []).filter(m => m.desc.trim() || m.qty.trim());
       if (validMats.length === 0) {
-        matBody.innerHTML = '<tr><td colspan="4" class="text-center text-slate-400 italic">Nenhum material ou peça utilizada.</td></tr>';
+        matSection.classList.add('hidden');
       } else {
-        validMats.forEach((m, i) => {
+        matSection.classList.remove('hidden');
+        validMats.forEach(m => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td class="font-mono font-bold text-center">${escapeHtml(m.item || String(i + 1).padStart(2, '0'))}</td>
             <td class="font-semibold">${escapeHtml(m.desc || '-')}</td>
             <td>${escapeHtml(m.qty || '-')}</td>
-            <td>${escapeHtml(m.obs || '-')}</td>
           `;
           matBody.appendChild(tr);
         });
       }
 
-      // Seção 6 - Fotos (5 categorias padrão + fotos extras)
-      renderPdfPhotosGrid(data);
+      // Seção 4 - Fotos (some do PDF se não houver nenhuma)
+      const photosSection = document.getElementById('pdf_photosSection');
+      if (!data.photos || data.photos.length === 0) {
+        photosSection.classList.add('hidden');
+      } else {
+        photosSection.classList.remove('hidden');
+        renderPdfPhotosGrid(data);
+      }
 
-      // Seção 7
+      // Seção 5
       document.getElementById('pdf_conclusionText').textContent = data.conclusionText || 'Não informado.';
 
-      // Seção 8 - Assinaturas
       const techImg = document.getElementById('pdf_techSignImg');
       if (data.techSignImg) {
         techImg.src = data.techSignImg;
@@ -2025,12 +1733,11 @@
       }
       document.getElementById('pdf_clientSignName').textContent = data.clientSignName || data.requester || '___________________________';
 
-      // Rodapé
       const nowStr = new Date().toLocaleString('pt-BR');
       document.getElementById('pdf_footerTimestamp').textContent = `Emitido em ${nowStr}`;
 
       const safeNum = (data.reportNumber || 'RM').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const safeEquip = (data.assetTag || data.equipment || 'Equipamento').replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 24);
+      const safeEquip = (data.equipment || 'Equipamento').replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 24);
       generatedPdfFileName = `Relatorio_MCJ_${safeNum}_${safeEquip}.pdf`;
     }
 
@@ -2039,42 +1746,16 @@
       if (!container) return;
       container.innerHTML = '';
 
-      const allBoxes = [];
-
-      STANDARD_PHOTO_CATEGORIES.forEach(cat => {
-        const entry = (data.standardPhotos && data.standardPhotos[cat.key]) || { dataUrl: '', caption: '' };
-        allBoxes.push({
-          title: cat.label,
-          dataUrl: entry.dataUrl,
-          caption: entry.caption
-        });
-      });
-
-      if (Array.isArray(data.extraPhotos)) {
-        data.extraPhotos.forEach((ext, i) => {
-          if (ext.dataUrl || ext.caption) {
-            allBoxes.push({
-              title: ext.title || `Evidência Extra ${i + 1}`,
-              dataUrl: ext.dataUrl,
-              caption: ext.caption
-            });
-          }
-        });
-      }
-
-      allBoxes.forEach(box => {
+      (data.photos || []).forEach((item, i) => {
         const card = document.createElement('div');
         card.className = 'pdf-section border border-slate-300 rounded overflow-hidden bg-white flex flex-col';
         card.innerHTML = `
           <div class="bg-slate-100 border-b border-slate-300 px-2.5 py-1 text-[10px] font-extrabold uppercase text-mcj-navy tracking-wide">
-            ${escapeHtml(box.title)}
+            Foto ${i + 1}
           </div>
           <div class="p-2 flex flex-col items-center justify-center text-center flex-1" style="min-height: 145px;">
-            ${box.dataUrl
-              ? `<img src="${box.dataUrl}" alt="${escapeHtml(box.title)}" class="max-h-[130px] max-w-full object-contain mx-auto rounded">`
-              : `<span class="text-slate-400 italic text-[10px]">Sem registro fotográfico</span>`
-            }
-            ${box.caption ? `<p class="text-[9.5px] text-slate-600 mt-1 font-medium leading-tight">${escapeHtml(box.caption)}</p>` : ''}
+            <img src="${item.dataUrl}" alt="Foto ${i + 1}" class="max-h-[130px] max-w-full object-contain mx-auto rounded">
+            ${item.caption ? `<p class="text-[9.5px] text-slate-600 mt-1 font-medium leading-tight">${escapeHtml(item.caption)}</p>` : ''}
           </div>
         `;
         container.appendChild(card);
@@ -2099,7 +1780,6 @@
       setTimeout(() => panel.classList.remove('ring-4', 'ring-mcj-amber'), 1200);
     }
 
-    // Constrói o Blob do PDF via html2pdf.js
     async function buildPdfBlob() {
       populateA4Template();
       const element = document.getElementById('a4ReportContent');
@@ -2107,17 +1787,8 @@
         margin: [6, 6, 6, 6],
         filename: generatedPdfFileName,
         image: { type: 'jpeg', quality: 0.95 },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          letterRendering: true,
-          backgroundColor: '#FFFFFF'
-        },
-        jsPDF: {
-          unit: 'mm',
-          format: 'a4',
-          orientation: 'portrait'
-        },
+        html2canvas: { scale: 2, useCORS: true, letterRendering: true, backgroundColor: '#FFFFFF' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
       };
 
@@ -2153,9 +1824,6 @@
         await buildPdfBlob();
         document.getElementById('pdfReadyBadge').innerHTML = `<i class="fa-solid fa-circle-check"></i> PDF Pronto (${generatedPdfFileName})`;
         // Salva automaticamente uma cópia no Drive (Base de Dados > PDFs Gerados).
-        // Os botões de compartilhamento ficam bloqueados até esse envio terminar
-        // (ver salvarPdfNoDrive) para não deixar o celular suspender a aba no
-        // meio do envio quando o usuário toca em "Compartilhar" cedo demais.
         salvarPdfNoDrive(generatedPdfBlob);
       } catch (e) {
         console.warn('Falha ao pré-gerar blob:', e);
@@ -2169,14 +1837,13 @@
         `• *Nº Relatório:* ${d.reportNumber || '-'}\n` +
         `• *Data:* ${formatDateBR(d.reportDate)}\n` +
         `• *Tipo / Status:* ${d.maintenanceType} | ${d.reportStatus}\n` +
-        `• *Equipamento:* ${d.equipment || '-'} (${d.assetTag || 'S/ TAG'})\n` +
-        `• *Local / Setor:* ${d.location || '-'} - ${d.department || '-'}\n` +
+        `• *Equipamento:* ${d.equipment || '-'}\n` +
+        `• *Local:* ${d.location || '-'}\n` +
         `• *Técnico MCJ:* ${d.technician || '-'}\n` +
         `• *Tempo Total:* ${d.totalDuration || '-'}\n\n` +
         `*Conclusão:* ${d.conclusionText || 'Manutenção registrada em anexo.'}`;
     }
 
-    // 1. Compartilhamento Nativo com Arquivo PDF anexado (Web Share API)
     async function shareNativePDF() {
       try {
         const blob = generatedPdfBlob || await buildPdfBlob();
@@ -2201,7 +1868,6 @@
       }
     }
 
-    // 2. Compartilhar via WhatsApp
     async function shareViaWhatsApp() {
       const text = encodeURIComponent(getShareSummaryText());
       if (navigator.canShare && generatedPdfBlob) {
@@ -2214,7 +1880,6 @@
       window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
     }
 
-    // 3. Compartilhar via Microsoft Teams
     async function shareViaTeams() {
       if (navigator.canShare && generatedPdfBlob) {
         const pdfFile = new File([generatedPdfBlob], generatedPdfFileName, { type: 'application/pdf' });
@@ -2227,7 +1892,6 @@
       window.open(`https://teams.microsoft.com/share?msgText=${text}`, '_blank', 'noopener,noreferrer');
     }
 
-    // 4. Compartilhar via E-mail
     async function shareViaEmail() {
       if (navigator.canShare && generatedPdfBlob) {
         const pdfFile = new File([generatedPdfBlob], generatedPdfFileName, { type: 'application/pdf' });
@@ -2242,7 +1906,6 @@
       window.location.href = `mailto:?subject=${subject}&body=${body}`;
     }
 
-    // 5. Copiar resumo para área de transferência
     function copyReportSummary() {
       const text = getShareSummaryText().replace(/\*/g, '');
       const tempArea = document.createElement('textarea');
