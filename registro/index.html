@@ -467,8 +467,11 @@
   </main>
 
   <!-- ==================== MODAL DE VISUALIZAÇÃO A4 + COMPARTILHAMENTO ==================== -->
-  <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm overflow-y-auto p-2 sm:p-6">
-    <div id="previewModalContainer" class="max-w-5xl mx-auto space-y-4">
+  <!-- Fundo e dimensões no mesmo padrão da tela principal (bg-mcj-light,
+       max-w-3xl, mesmo espaçamento do <main>) em vez do antigo fundo escuro
+       translúcido — pedido do usuário, 02/12, à noite. -->
+  <div id="previewModal" class="hidden fixed inset-0 z-50 bg-mcj-light overflow-y-auto">
+    <div id="previewModalContainer" class="max-w-3xl w-full mx-auto px-3 sm:px-6 py-6 space-y-5">
 
       <!-- PAINEL DE COMPARTILHAMENTO EXTERNO -->
       <div id="sharePanel" class="bg-white rounded-2xl p-5 border-2 border-mcj-amber shadow-xl no-print">
