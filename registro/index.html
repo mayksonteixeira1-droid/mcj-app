@@ -168,6 +168,13 @@
         width: 100% !important;
         margin: 0 !important;
       }
+      /* Garante que o zoom aplicado na pré-visualização (para caber na tela
+         do celular, 02/12) nunca afete a impressão/"Salvar como PDF" nativa:
+         a impressão sempre usa o documento em tamanho real. */
+      #a4ReportContent {
+        transform: none !important;
+        margin-bottom: 0 !important;
+      }
       @page {
         size: A4 portrait;
         margin: 10mm;
@@ -463,21 +470,6 @@
   <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm overflow-y-auto p-2 sm:p-6">
     <div id="previewModalContainer" class="max-w-5xl mx-auto space-y-4">
 
-      <!-- Barra Superior do Modal (Oculta na impressão) -->
-      <div class="bg-mcj-navy text-white p-4 rounded-2xl border-2 border-mcj-amber shadow-xl flex flex-wrap items-center justify-between gap-3 no-print sticky top-2 z-50">
-        <div class="flex items-center gap-2.5">
-          <i class="fa-solid fa-file-contract text-mcj-amber text-xl"></i>
-          <div>
-            <h3 class="font-bold text-sm sm:text-base">Pré-visualização Oficial A4 • MCJ Eletrônica Industrial</h3>
-            <p class="text-xs text-slate-300">Verifique os dados abaixo antes de baixar ou compartilhar o PDF.</p>
-          </div>
-        </div>
-
-        <button type="button" onclick="closePreviewModal()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shrink-0">
-          <i class="fa-solid fa-xmark"></i> Fechar
-        </button>
-      </div>
-
       <!-- PAINEL DE COMPARTILHAMENTO EXTERNO -->
       <div id="sharePanel" class="bg-white rounded-2xl p-5 border-2 border-mcj-amber shadow-xl no-print">
         <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
@@ -670,15 +662,18 @@
       <!-- BARRA DE AÇÕES NO RODAPÉ DO MODAL (estilo "barra de navegação" —
            ícone em cima, texto embaixo, divisórias finas — a pedido do
            usuário, com base no print de referência do app do banco dele,
-           02/12) -->
+           02/12). "Compartilhar" aciona direto o compartilhamento nativo do
+           aparelho (sem abrir painel intermediário) e "Voltar" substitui a
+           antiga barra superior com o botão "Fechar" (pedido do usuário,
+           02/12, à tarde). -->
       <div class="sticky bottom-2 z-50 bg-white rounded-2xl shadow-2xl border border-slate-200 no-print overflow-hidden">
-        <div class="grid grid-cols-3 divide-x divide-slate-200">
+        <div class="grid grid-cols-4 divide-x divide-slate-200">
           <button type="button" onclick="downloadPDF()" class="flex flex-col items-center justify-center gap-1 py-3 hover:bg-slate-50 active:bg-slate-100 transition">
             <i class="fa-solid fa-download text-mcj-amberDark text-lg"></i>
             <span class="text-[11px] font-semibold text-slate-700">Baixar PDF</span>
           </button>
 
-          <button type="button" onclick="openShareDrawer()" class="flex flex-col items-center justify-center gap-1 py-3 hover:bg-slate-50 active:bg-slate-100 transition">
+          <button type="button" onclick="shareNativePDF()" class="flex flex-col items-center justify-center gap-1 py-3 hover:bg-slate-50 active:bg-slate-100 transition">
             <i class="fa-solid fa-share-nodes text-emerald-600 text-lg"></i>
             <span class="text-[11px] font-semibold text-slate-700">Compartilhar</span>
           </button>
@@ -686,6 +681,11 @@
           <button type="button" onclick="window.print()" class="flex flex-col items-center justify-center gap-1 py-3 hover:bg-slate-50 active:bg-slate-100 transition">
             <i class="fa-solid fa-print text-slate-600 text-lg"></i>
             <span class="text-[11px] font-semibold text-slate-700">Imprimir</span>
+          </button>
+
+          <button type="button" onclick="closePreviewModal()" class="flex flex-col items-center justify-center gap-1 py-3 hover:bg-slate-50 active:bg-slate-100 transition">
+            <i class="fa-solid fa-arrow-left text-rose-600 text-lg"></i>
+            <span class="text-[11px] font-semibold text-slate-700">Voltar</span>
           </button>
         </div>
       </div>
@@ -2126,10 +2126,41 @@
       });
     }
 
+    // Trava usada para nunca aplicar o zoom da pré-visualização enquanto o
+    // html2canvas está capturando o documento para gerar o PDF (02/12) — ver
+    // scaleA4Preview() e buildPdfBlob() abaixo.
+    let isGeneratingPdfCapture = false;
+
+    // Reduz (zoom-out) o documento A4 da pré-visualização para caber inteiro
+    // na largura da tela do celular, em vez de ficar cortado nas laterais
+    // (pedido do usuário, 02/12). Usa CSS transform: scale() + uma margem
+    // negativa-compensada, já que o transform não altera o espaço ocupado no
+    // fluxo da página.
+    function scaleA4Preview() {
+      if (isGeneratingPdfCapture) return;
+      const el = document.getElementById('a4ReportContent');
+      const modal = document.getElementById('previewModal');
+      if (!el || !modal || modal.classList.contains('hidden')) return;
+      const wrapper = el.parentElement;
+      el.style.transform = 'none';
+      el.style.marginBottom = '0';
+      const naturalWidth = el.offsetWidth;
+      const naturalHeight = el.offsetHeight;
+      const availableWidth = wrapper ? wrapper.clientWidth : 0;
+      if (availableWidth > 0 && naturalWidth > availableWidth) {
+        const scale = availableWidth / naturalWidth;
+        el.style.transformOrigin = 'top left';
+        el.style.transform = `scale(${scale})`;
+        el.style.marginBottom = `${(naturalHeight * scale) - naturalHeight}px`;
+      }
+    }
+
     function openPreviewModal() {
-      populateA4Template();
       document.getElementById('previewModal').classList.remove('hidden');
       document.body.classList.add('overflow-hidden');
+      populateA4Template();
+      // Aguarda dois frames para o layout ser calculado antes de medir/escalar.
+      requestAnimationFrame(() => requestAnimationFrame(scaleA4Preview));
     }
 
     function closePreviewModal() {
@@ -2137,16 +2168,21 @@
       document.body.classList.remove('overflow-hidden');
     }
 
-    function openShareDrawer() {
-      const panel = document.getElementById('sharePanel');
-      panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      panel.classList.add('ring-4', 'ring-mcj-amber');
-      setTimeout(() => panel.classList.remove('ring-4', 'ring-mcj-amber'), 1200);
-    }
+    window.addEventListener('resize', scaleA4Preview);
+    window.addEventListener('orientationchange', scaleA4Preview);
 
     async function buildPdfBlob() {
       populateA4Template();
       const element = document.getElementById('a4ReportContent');
+      // Importante (zoom da pré-visualização, 02/12): na tela, o documento A4
+      // pode estar reduzido (CSS transform: scale) para caber na largura do
+      // celular (ver scaleA4Preview()). A geração do PDF precisa sempre do
+      // tamanho real, sem esse zoom — por isso ele é removido antes de medir
+      // e capturar, e a trava isGeneratingPdfCapture impede que o zoom seja
+      // reaplicado no meio da captura.
+      isGeneratingPdfCapture = true;
+      element.style.transform = 'none';
+      element.style.marginBottom = '0';
       // Importante (bug de celular, 01/12): sem indicar explicitamente a
       // largura/altura reais do documento A4, o html2canvas (usado por
       // html2pdf.js) captura usando a largura da JANELA do navegador em vez da
@@ -2188,10 +2224,17 @@
         pagebreak: { mode: ['css'], avoid: ['.pdf-section'] }
       };
 
-      const worker = html2pdf().set(opt).from(element);
-      const blob = await worker.outputPdf('blob');
-      generatedPdfBlob = blob;
-      return blob;
+      try {
+        const worker = html2pdf().set(opt).from(element);
+        const blob = await worker.outputPdf('blob');
+        generatedPdfBlob = blob;
+        return blob;
+      } finally {
+        isGeneratingPdfCapture = false;
+        if (!document.getElementById('previewModal').classList.contains('hidden')) {
+          requestAnimationFrame(() => requestAnimationFrame(scaleA4Preview));
+        }
+      }
     }
 
     async function downloadPDF() {
