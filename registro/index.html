@@ -668,6 +668,11 @@
            02/12, à tarde). -->
       <div class="sticky bottom-2 z-50 bg-white rounded-2xl shadow-2xl border border-slate-200 no-print overflow-hidden">
         <div class="grid grid-cols-4 divide-x divide-slate-200">
+          <button type="button" onclick="closePreviewModal()" class="flex flex-col items-center justify-center gap-1 py-3 hover:bg-slate-50 active:bg-slate-100 transition">
+            <i class="fa-solid fa-arrow-left text-rose-600 text-lg"></i>
+            <span class="text-[11px] font-semibold text-slate-700">Voltar</span>
+          </button>
+
           <button type="button" onclick="downloadPDF()" class="flex flex-col items-center justify-center gap-1 py-3 hover:bg-slate-50 active:bg-slate-100 transition">
             <i class="fa-solid fa-download text-mcj-amberDark text-lg"></i>
             <span class="text-[11px] font-semibold text-slate-700">Baixar PDF</span>
@@ -681,11 +686,6 @@
           <button type="button" onclick="window.print()" class="flex flex-col items-center justify-center gap-1 py-3 hover:bg-slate-50 active:bg-slate-100 transition">
             <i class="fa-solid fa-print text-slate-600 text-lg"></i>
             <span class="text-[11px] font-semibold text-slate-700">Imprimir</span>
-          </button>
-
-          <button type="button" onclick="closePreviewModal()" class="flex flex-col items-center justify-center gap-1 py-3 hover:bg-slate-50 active:bg-slate-100 transition">
-            <i class="fa-solid fa-arrow-left text-rose-600 text-lg"></i>
-            <span class="text-[11px] font-semibold text-slate-700">Voltar</span>
           </button>
         </div>
       </div>
@@ -998,11 +998,16 @@
           if (concluido) return;
           concluido = true;
           resolve({ via });
+          // Reduzido de 500ms para 80ms (02/12, à tarde): o usuário reportou
+          // que a janela ficava visível por tempo perceptível mostrando a
+          // resposta "crua" do Apps Script — esse atraso era só uma folga de
+          // segurança sem necessidade real, já que o fechamento já acontece
+          // depois do evento "load" da navegação real.
           setTimeout(() => {
             form.remove();
             if (usaJanela) { try { popupExistente.close(); } catch (e) { /* ignora */ } }
             if (iframe) iframe.remove();
-          }, 500);
+          }, 80);
         };
 
         const form = document.createElement('form');
@@ -2155,9 +2160,17 @@
       }
     }
 
-    function openPreviewModal() {
+    // mostrarPainelCompartilhamento: false quando é só "Visualizar" (o painel
+    // "Enviar / Compartilhar Relatório" — com status do Drive e os botões
+    // "Compartilhar Arquivo PDF"/"Copiar Resumo" — não faz sentido nesse caso,
+    // já que nada foi gerado/enviado ainda); true quando vem de "Gerar PDF &
+    // Compartilhar" (generateAndOpenShareModal), onde o painel é relevante
+    // (pedido do usuário, 02/12, à tarde).
+    function openPreviewModal(mostrarPainelCompartilhamento) {
       document.getElementById('previewModal').classList.remove('hidden');
       document.body.classList.add('overflow-hidden');
+      const sharePanel = document.getElementById('sharePanel');
+      if (sharePanel) sharePanel.classList.toggle('hidden', !mostrarPainelCompartilhamento);
       populateA4Template();
       // Aguarda dois frames para o layout ser calculado antes de medir/escalar.
       requestAnimationFrame(() => requestAnimationFrame(scaleA4Preview));
@@ -2261,7 +2274,7 @@
       // janela que será usada para o envio ao Drive enquanto ainda estamos
       // dentro do clique do usuário (ver abrirJanelaSalvamentoDrive).
       driveSavePopupRef = abrirJanelaSalvamentoDrive();
-      openPreviewModal();
+      openPreviewModal(true);
       showToast('Preparando documento PDF para compartilhamento...');
       try {
         await buildPdfBlob();
