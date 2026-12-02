@@ -1706,7 +1706,8 @@
             </button>
           </div>
           <img src="${item.dataUrl}" alt="Foto ${index + 1}" class="w-full h-40 object-contain rounded-lg bg-white border border-slate-200">
-          <input type="text" value="${escapeHtml(item.caption)}" oninput="updatePhotoCaption(${index}, this.value)" class="mt-2.5 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Legenda / observação opcional...">
+          <label class="mt-2.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">Comentário</label>
+          <input type="text" value="${escapeHtml(item.caption)}" oninput="updatePhotoCaption(${index}, this.value)" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Digite um comentário sobre esta foto (opcional)...">
         `;
         grid.appendChild(card);
       });
@@ -2125,9 +2126,12 @@
           <div class="bg-slate-100 border-b border-slate-300 px-2 py-0.5 text-[9px] font-extrabold uppercase text-mcj-navy tracking-wide">
             Foto ${i + 1}
           </div>
-          <div class="p-1.5 flex flex-col items-center justify-center text-center flex-1" style="min-height: 95px;">
+          <div class="p-1.5 flex flex-col items-center text-center flex-1" style="min-height: 95px;">
             <img src="${item.dataUrl}" alt="Foto ${i + 1}" class="max-h-[85px] max-w-full object-contain mx-auto rounded">
-            ${item.caption ? `<p class="text-[8.5px] text-slate-600 mt-1 font-medium leading-tight">${escapeHtml(item.caption)}</p>` : ''}
+            <div class="w-full mt-1 pt-1 border-t border-slate-200">
+              <span class="text-[7px] font-extrabold uppercase tracking-wide text-slate-400">Comentário</span>
+              <p class="text-[8.5px] text-slate-600 font-medium leading-tight">${item.caption ? escapeHtml(item.caption) : '&nbsp;'}</p>
+            </div>
           </div>
         `;
         container.appendChild(card);
