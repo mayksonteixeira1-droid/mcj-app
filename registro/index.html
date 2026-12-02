@@ -627,7 +627,7 @@
           </div>
 
           <!-- SEÇÃO 5 -->
-          <div class="pdf-section mb-4">
+          <div class="pdf-section mb-4" id="pdf_signatureSection">
             <div class="section-bar">
               <span>5. Conclusão e Assinatura</span>
             </div>
@@ -2112,6 +2112,11 @@
       const safeNum = (data.reportNumber || 'RM').replace(/[^a-zA-Z0-9_-]/g, '_');
       const safeEquip = (data.equipment || 'Equipamento').replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 24);
       generatedPdfFileName = `Relatorio_MCJ_${safeNum}_${safeEquip}.pdf`;
+
+      // Recalcula, toda vez que o template é preenchido (pré-visualização e
+      // geração do PDF usam a mesma função), se a seção de assinatura
+      // precisa ser empurrada para a próxima página (ver função abaixo).
+      avoidSignaturePageBreak();
     }
 
     function renderPdfPhotosGrid(data) {
@@ -2190,6 +2195,48 @@
 
     window.addEventListener('resize', scaleA4Preview);
     window.addEventListener('orientationchange', scaleA4Preview);
+
+    // Garante que a seção 5 (Conclusão e Assinatura) nunca fique dividida
+    // entre duas páginas do PDF (pedido do usuário, 02/12, após prints
+    // mostrando a assinatura cortada ao meio quando há várias fotos na
+    // seção 4, empurrando a seção 5 para perto do fim da página). O
+    // "page-break-inside: avoid" do .pdf-section nem sempre é respeitado
+    // pelo plugin de paginação do html2pdf.js quando a seção fica muito
+    // perto do limite da página — por isso medimos a posição real da seção
+    // (depois de fotos/textos já preenchidos) e, se ela cruzar o limite de
+    // uma página, empurramos a seção inteira para começar no topo da
+    // próxima página, com uma margem calculada (em vez de confiar só no
+    // CSS/plugin).
+    function avoidSignaturePageBreak() {
+      const el = document.getElementById('a4ReportContent');
+      const sig = document.getElementById('pdf_signatureSection');
+      if (!el || !sig) return;
+
+      // Reseta um ajuste aplicado numa geração anterior antes de medir de novo.
+      sig.style.marginTop = '';
+      void sig.offsetHeight; // força reflow
+
+      const MARGIN_MM = 6; // mesmo valor de opt.margin (top/bottom) em buildPdfBlob()
+      const PAGE_MM = 297; // altura do A4
+      const pxPerMm = el.clientWidth / 210; // largura real do documento (210mm)
+      const pageContentHeightPx = (PAGE_MM - MARGIN_MM * 2) * pxPerMm;
+
+      const sigTop = sig.offsetTop;
+      const sigHeight = sig.offsetHeight;
+      const sigBottom = sigTop + sigHeight;
+
+      // Se a própria seção já é maior que uma página inteira, não há como
+      // evitar o corte de qualquer forma — segue sem ajuste.
+      if (sigHeight >= pageContentHeightPx) return;
+
+      const startPage = Math.floor(sigTop / pageContentHeightPx);
+      const endPage = Math.floor((sigBottom - 1) / pageContentHeightPx);
+
+      if (startPage !== endPage) {
+        const nextPageTop = (startPage + 1) * pageContentHeightPx;
+        sig.style.marginTop = `${nextPageTop - sigTop}px`;
+      }
+    }
 
     async function buildPdfBlob() {
       populateA4Template();
