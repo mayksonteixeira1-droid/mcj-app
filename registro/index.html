@@ -457,7 +457,7 @@
           <span class="text-[11px] font-semibold text-slate-700">Visualizar</span>
         </button>
 
-        <button type="button" onclick="generateAndOpenShareModal()" class="flex flex-col items-center justify-center gap-1 py-3 hover:bg-slate-50 active:bg-slate-100 transition">
+        <button type="button" onclick="iniciarGeracaoRelatorio()" class="flex flex-col items-center justify-center gap-1 py-3 hover:bg-slate-50 active:bg-slate-100 transition">
           <i class="fa-solid fa-file-pdf text-mcj-amberDark text-lg"></i>
           <span class="text-[11px] font-semibold text-slate-700">Gerar PDF &amp; Compartilhar</span>
         </button>
@@ -726,6 +726,29 @@
     </div>
   </div>
 
+  <!-- MODAL DE AVISO DE RELATÓRIO DUPLICADO (02/12, à noite) -->
+  <div id="duplicateReportModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3 text-amber-600">
+        <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-copy text-lg"></i>
+        </div>
+        <h3 class="font-bold text-lg text-slate-900">Relatório Já Gerado?</h3>
+      </div>
+      <p class="text-sm text-slate-600">
+        Já foi gerado e enviado um relatório igual a este (mesmo número, técnico, cliente, equipamento e data). Deseja gerar e enviar mesmo assim? Isso criará um <strong>novo registro duplicado</strong> no Drive e na planilha de histórico.
+      </p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button type="button" onclick="closeDuplicateReportModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          Cancelar
+        </button>
+        <button type="button" onclick="confirmGenerateDuplicateReport()" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 transition">
+          Gerar Mesmo Assim
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL DE INSTRUÇÕES PARA INSTALAR COMO APP -->
   <div id="installGuideModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-mcj-amber space-y-4">
@@ -774,6 +797,106 @@
     // botão "Sincronizar agora" no banner continua sendo a forma garantida de
     // enviar, pois é acionado por um toque real do usuário.
     const SYNC_QUEUE_KEY = 'mcj_sync_queue_v1';
+
+    // ==================== DETECÇÃO DE RELATÓRIO DUPLICADO (02/12, à noite) ====================
+    // Pedido do usuário: identificar e evitar relatórios duplicados. Dois
+    // mecanismos juntos:
+    // 1) Uma trava simples (isGeneratingReport) contra o caso mais comum —
+    //    o colaborador tocar duas vezes em "Gerar PDF & Compartilhar"
+    //    (ex.: duplo toque, ou esquecer que já gerou e tocar de novo) —
+    //    enquanto uma geração já está em andamento, qualquer novo toque é
+    //    ignorado.
+    // 2) Um histórico local (localStorage) das "chaves" dos relatórios já
+    //    gerados neste aparelho (nº do relatório + técnico + cliente +
+    //    equipamento + data + horário de início). Antes de gerar, o app
+    //    confere se essa combinação já apareceu antes; se sim, avisa o
+    //    usuário e pede confirmação explícita antes de criar um 2º registro
+    //    (às vezes pode ser intencional, ex.: reemissão/correção).
+    const SENT_REPORTS_LOG_KEY = 'mcj_sent_reports_log_v1';
+    const MAX_SENT_REPORTS_LOG = 300; // evita que o histórico cresça sem limite
+    let isGeneratingReport = false;
+    let duplicateReportPendingKey = null;
+
+    function buildReportDedupeKey(d) {
+      return [
+        d.reportNumber || '',
+        d.technician || '',
+        d.requester || '',
+        d.equipment || '',
+        d.reportDate || '',
+        d.startTime || ''
+      ].join('|').trim().toLowerCase();
+    }
+
+    function getSentReportsLog() {
+      try {
+        const raw = localStorage.getItem(SENT_REPORTS_LOG_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        console.error('Histórico de relatórios gerados corrompido, reiniciando:', e);
+        return [];
+      }
+    }
+
+    function registerSentReport(key) {
+      if (!key) return;
+      let log = getSentReportsLog();
+      log.push({ key, timestamp: Date.now() });
+      if (log.length > MAX_SENT_REPORTS_LOG) {
+        log = log.slice(log.length - MAX_SENT_REPORTS_LOG);
+      }
+      try {
+        localStorage.setItem(SENT_REPORTS_LOG_KEY, JSON.stringify(log));
+      } catch (e) {
+        console.error('Não foi possível salvar o histórico de relatórios gerados:', e);
+      }
+    }
+
+    function isDuplicateReport(key) {
+      if (!key) return false;
+      return getSentReportsLog().some(item => item.key === key);
+    }
+
+    // Chamada pelo botão "Gerar PDF & Compartilhar" (substitui a chamada
+    // direta a generateAndOpenShareModal()).
+    function iniciarGeracaoRelatorio() {
+      if (isGeneratingReport) {
+        // Já está gerando (ex.: duplo toque) — ignora o toque extra.
+        return;
+      }
+      const key = buildReportDedupeKey(collectFormData());
+      if (isDuplicateReport(key)) {
+        duplicateReportPendingKey = key;
+        document.getElementById('duplicateReportModal').classList.remove('hidden');
+        return;
+      }
+      executarGeracaoRelatorio(key);
+    }
+
+    function closeDuplicateReportModal() {
+      duplicateReportPendingKey = null;
+      document.getElementById('duplicateReportModal').classList.add('hidden');
+    }
+
+    function confirmGenerateDuplicateReport() {
+      const key = duplicateReportPendingKey;
+      document.getElementById('duplicateReportModal').classList.add('hidden');
+      executarGeracaoRelatorio(key);
+    }
+
+    async function executarGeracaoRelatorio(dedupeKey) {
+      isGeneratingReport = true;
+      // Registra a chave já no início (não só em caso de sucesso): a
+      // tentativa de gerar/enviar este relatório já aconteceu, e é isso que
+      // precisa ser identificado numa 2ª tentativa, mesmo que o envio ao
+      // Drive falhe (o PDF já terá sido oferecido para compartilhamento).
+      registerSentReport(dedupeKey);
+      try {
+        await generateAndOpenShareModal();
+      } finally {
+        isGeneratingReport = false;
+      }
+    }
 
     function getSyncQueue() {
       try {
@@ -1379,33 +1502,22 @@
       });
     }
 
-    function generateMCJLogoDataUrl() {
-      const size = 240;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      drawMCJEmblem(ctx, size, { rounded: true, contentScale: 1 });
-      return canvas.toDataURL('image/png');
-    }
-
-    function generateMCJMaskableLogoDataUrl() {
-      const size = 240;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      drawMCJEmblem(ctx, size, { rounded: false, contentScale: 0.62 });
-      return canvas.toDataURL('image/png');
-    }
-
+    // Logo oficial da MCJ (02/12, à noite): até aqui a logo era desenhada em
+    // tempo de execução via Canvas (drawMCJEmblem, uma aproximação do
+    // símbolo da empresa). O usuário enviou a arte final oficial — os
+    // arquivos estáticos favicon-32.png / apple-touch-icon.png /
+    // icon-192-any.png / icon-192-maskable.png (já existiam no repositório,
+    // mas não eram usados pelo app de colaboradores) foram substituídos por
+    // essa arte, nos mesmos tamanhos de antes, e o app passou a usar esses
+    // arquivos diretamente em vez de gerar a logo pelo Canvas.
+    // `drawMCJEmblem` e as funções `generateMCJLogoDataUrl`/
+    // `generateMCJMaskableLogoDataUrl` ficam sem uso (código morto
+    // inofensivo), mantidas apenas de referência.
     function applyMCJLogos() {
-      const logoUrl = generateMCJLogoDataUrl();
-      const maskableUrl = generateMCJMaskableLogoDataUrl();
       document.querySelectorAll('.mcj-logo-target').forEach(img => {
-        img.src = logoUrl;
+        img.src = './icon-192-any.png';
       });
-      setupPWAManifestAndIcons(logoUrl, maskableUrl);
+      setupPWAManifestAndIcons('./favicon-32.png', './apple-touch-icon.png', './icon-192-any.png', './icon-192-maskable.png');
     }
 
     // ==================== CONFIGURAÇÃO PWA (APP NA TELA INICIAL) ====================
@@ -1430,13 +1542,13 @@
       });
     }
 
-    function setupPWAManifestAndIcons(logoDataUrl, maskableDataUrl) {
+    function setupPWAManifestAndIcons(faviconHref, appleIconHref, iconAnyHref, iconMaskableHref) {
       const appleIcon = document.getElementById('appleTouchIconLink');
       const favicon = document.getElementById('faviconLink');
       const manifestLink = document.getElementById('pwaManifestLink');
 
-      if (appleIcon) appleIcon.href = logoDataUrl;
-      if (favicon) favicon.href = logoDataUrl;
+      if (appleIcon) appleIcon.href = appleIconHref;
+      if (favicon) favicon.href = faviconHref;
 
       const manifestObj = {
         name: 'MCJ Eletrônica Industrial - Relatório Técnico',
@@ -1448,8 +1560,8 @@
         background_color: '#1B253B',
         theme_color: '#1B253B',
         icons: [
-          { src: logoDataUrl, sizes: '240x240', type: 'image/png', purpose: 'any' },
-          { src: maskableDataUrl || logoDataUrl, sizes: '240x240', type: 'image/png', purpose: 'maskable' }
+          { src: iconAnyHref, sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: iconMaskableHref || iconAnyHref, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       };
 
