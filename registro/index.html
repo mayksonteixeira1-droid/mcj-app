@@ -2354,7 +2354,13 @@
           windowWidth: renderWidth,
           windowHeight: renderHeight,
           scrollX: 0,
-          scrollY: 0
+          scrollY: 0,
+          // Importante (PDF cortado no computador, 05/12): sem x/y, o
+          // html2canvas recorta a captura a partir da posição que o documento
+          // ocupa na tela (centralizado no modal). Em telas largas isso
+          // deslocava o PDF para a esquerda, mostrando só a borda direita.
+          x: 0,
+          y: 0
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         // Importante (layout das fotos, 01/12): o modo 'avoid-all' tenta
