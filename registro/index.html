@@ -2202,24 +2202,44 @@
       const container = document.getElementById('pdf_photosContainer');
       if (!container) return;
       container.innerHTML = '';
-
-      (data.photos || []).forEach((item, i) => {
-        const card = document.createElement('div');
-        card.className = 'pdf-section border border-slate-300 rounded overflow-hidden bg-white flex flex-col';
-        card.innerHTML = `
-          <div class="bg-slate-100 border-b border-slate-300 px-2 py-0.5 text-[9px] font-extrabold uppercase text-mcj-navy tracking-wide">
-            Foto ${i + 1}
-          </div>
-          <div class="p-1.5 flex flex-col items-center text-center flex-1" style="min-height: 95px;">
-            <img src="${item.dataUrl}" alt="Foto ${i + 1}" class="max-h-[85px] max-w-full object-contain mx-auto rounded">
-            <div class="w-full mt-1 pt-1 border-t border-slate-200">
-              <span class="text-[7px] font-extrabold uppercase tracking-wide text-slate-400">Comentário</span>
-              <p class="text-[8.5px] text-slate-600 font-medium leading-tight">${item.caption ? escapeHtml(item.caption) : '&nbsp;'}</p>
-            </div>
-          </div>
-        `;
-        container.appendChild(card);
-      });
+      // Importante (fotos fora do padrão no PDF, 05/12): o layout das fotos usa
+      // só estilos inline, sem depender das classes do Tailwind (CDN), que são
+      // geradas de forma assíncrona e podiam ainda não existir no momento da
+      // captura — aí a foto saía no tamanho original, enorme e cortada entre
+      // páginas. Cada foto fica num quadro de tamanho fixo (object-fit:
+      // contain, sem cortar), e as fotos são agrupadas em linhas de 3; cada
+      // linha é um bloco .pdf-section, que nunca é dividido entre páginas.
+      container.className = '';
+      const POR_LINHA = 3;
+      const fotos = data.photos || [];
+      for (let inicio = 0; inicio < fotos.length; inicio += POR_LINHA) {
+        const linha = document.createElement('div');
+        linha.className = 'pdf-section';
+        linha.style.cssText = 'display:flex;gap:8px;margin-bottom:8px;';
+        for (let j = 0; j < POR_LINHA; j++) {
+          const i = inicio + j;
+          const card = document.createElement('div');
+          card.style.cssText = 'flex:1 1 0;min-width:0;';
+          if (i < fotos.length) {
+            const item = fotos[i];
+            card.style.cssText += 'border:1px solid #CBD5E1;border-radius:4px;overflow:hidden;background:#fff;';
+            card.innerHTML = `
+              <div style="background:#F1F5F9;border-bottom:1px solid #CBD5E1;padding:2px 8px;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.03em;color:#1B253B;">Foto ${i + 1}</div>
+              <div style="padding:6px;">
+                <div style="height:150px;display:flex;align-items:center;justify-content:center;background:#F8FAFC;border-radius:3px;overflow:hidden;">
+                  <img src="${item.dataUrl}" alt="Foto ${i + 1}" style="max-width:100%;max-height:150px;width:auto;height:auto;object-fit:contain;display:block;">
+                </div>
+                <div style="margin-top:4px;padding-top:4px;border-top:1px solid #E2E8F0;text-align:center;">
+                  <div style="font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:0.03em;color:#94A3B8;">Comentário</div>
+                  <div style="font-size:8.5px;line-height:1.25;color:#475569;font-weight:500;min-height:11px;word-wrap:break-word;">${item.caption ? escapeHtml(item.caption) : '&nbsp;'}</div>
+                </div>
+              </div>
+            `;
+          }
+          linha.appendChild(card);
+        }
+        container.appendChild(linha);
+      }
     }
 
     // Trava usada para nunca aplicar o zoom da pré-visualização enquanto o
@@ -2286,35 +2306,74 @@
     // uma página, empurramos a seção inteira para começar no topo da
     // próxima página, com uma margem calculada (em vez de confiar só no
     // CSS/plugin).
+    // Atualização (05/12): a regra vale agora para TODOS os blocos
+    // .pdf-section (seções, linhas de fotos, assinatura, rodapé), e a altura
+    // da página foi corrigida: o html2pdf encaixa os 794px do documento na
+    // largura útil da folha (210mm - 2×6mm de margem = 198mm), então cada
+    // página comporta 285mm × (794 / 198) ≈ 1143px — e não 285 × (794 / 210)
+    // como antes, o que fazia blocos ainda caírem cortados entre páginas.
+    // O plugin de paginação do html2pdf foi desligado (ver buildPdfBlob),
+    // porque ele usa essa mesma conta errada e inseria espaços no lugar
+    // errado. A barra de título de uma seção acompanha o primeiro bloco
+    // logo abaixo dela, para não ficar sozinha no fim da página.
     function avoidSignaturePageBreak() {
       const el = document.getElementById('a4ReportContent');
-      const sig = document.getElementById('pdf_signatureSection');
-      if (!el || !sig) return;
+      if (!el) return;
 
-      // Reseta um ajuste aplicado numa geração anterior antes de medir de novo.
-      sig.style.marginTop = '';
-      void sig.offsetHeight; // força reflow
+      // Reseta os ajustes aplicados numa geração anterior antes de medir de novo.
+      el.querySelectorAll('[data-pdf-push]').forEach(b => {
+        b.style.marginTop = b.dataset.pdfPush === 'x' ? '' : b.dataset.pdfPush;
+        delete b.dataset.pdfPush;
+      });
+      void el.offsetHeight; // força reflow
 
-      const MARGIN_MM = 6; // mesmo valor de opt.margin (top/bottom) em buildPdfBlob()
-      const PAGE_MM = 297; // altura do A4
-      const pxPerMm = el.clientWidth / 210; // largura real do documento (210mm)
-      const pageContentHeightPx = (PAGE_MM - MARGIN_MM * 2) * pxPerMm;
+      const MARGIN_MM = 6; // mesmo valor de opt.margin em buildPdfBlob()
+      const pxPerMm = el.offsetWidth / (210 - MARGIN_MM * 2);
+      const pageH = (297 - MARGIN_MM * 2) * pxPerMm;
+      // O documento pode estar reduzido (zoom da pré-visualização): mede tudo
+      // na escala real.
+      const escala = el.getBoundingClientRect().width / el.offsetWidth || 1;
+      const topo = el.getBoundingClientRect().top;
+      const posicao = b => {
+        const r = b.getBoundingClientRect();
+        return { top: (r.top - topo) / escala, bottom: (r.bottom - topo) / escala };
+      };
 
-      const sigTop = sig.offsetTop;
-      const sigHeight = sig.offsetHeight;
-      const sigBottom = sigTop + sigHeight;
-
-      // Se a própria seção já é maior que uma página inteira, não há como
-      // evitar o corte de qualquer forma — segue sem ajuste.
-      if (sigHeight >= pageContentHeightPx) return;
-
-      const startPage = Math.floor(sigTop / pageContentHeightPx);
-      const endPage = Math.floor((sigBottom - 1) / pageContentHeightPx);
-
-      if (startPage !== endPage) {
-        const nextPageTop = (startPage + 1) * pageContentHeightPx;
-        sig.style.marginTop = `${nextPageTop - sigTop}px`;
-      }
+      const blocos = [...el.querySelectorAll('.pdf-section')]
+        .filter(b => b.offsetParent !== null && !b.parentElement.closest('.pdf-section'));
+      let anterior = null;
+      blocos.forEach(b => {
+        const { top, bottom } = posicao(b);
+        const altura = bottom - top;
+        const pagIni = Math.floor(top / pageH);
+        // Folga de segurança de alguns px: a conta de página do html2pdf
+        // arredonda e pode diferir um pouco da medida na tela.
+        const FOLGA = 10;
+        const pagFim = Math.floor((bottom + FOLGA) / pageH);
+        if (altura < pageH && pagIni !== pagFim) {
+          let alvo = b;
+          let alvoTop = top;
+          if (anterior && anterior.classList.contains('section-bar')) {
+            const pa = posicao(anterior);
+            if (top - pa.bottom < 30 && Math.floor(pa.top / pageH) === pagIni) {
+              alvo = anterior;
+              alvoTop = pa.top;
+            }
+          }
+          const empurrar = (pagIni + 1) * pageH - alvoTop + FOLGA;
+          const margemAtual = parseFloat(getComputedStyle(alvo).marginTop) || 0;
+          alvo.dataset.pdfPush = alvo.style.marginTop || 'x';
+          alvo.style.marginTop = `${margemAtual + empurrar}px`;
+          // A margem pode "colapsar" com a do bloco anterior (CSS), deixando
+          // o bloco mais acima do que o calculado — mede de novo e corrige.
+          const alvoDesejado = (pagIni + 1) * pageH + FOLGA;
+          const novoTop = posicao(alvo).top;
+          if (novoTop < alvoDesejado) {
+            alvo.style.marginTop = `${margemAtual + empurrar + (alvoDesejado - novoTop)}px`;
+          }
+        }
+        anterior = b;
+      });
     }
 
     async function buildPdfBlob() {
@@ -2373,7 +2432,7 @@
         // apenas os blocos realmente marcados como indivisíveis (.pdf-section,
         // ex.: cada card de foto) são protegidos — o restante flui normalmente
         // e preenche o espaço da página em vez de deixá-lo em branco.
-        pagebreak: { mode: ['css'], avoid: ['.pdf-section'] }
+        pagebreak: { mode: ['legacy'] } // quebras calculadas em avoidSignaturePageBreak()
       };
 
       try {
