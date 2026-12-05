@@ -269,25 +269,24 @@
           <input type="text" id="reportNumber" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-mono font-bold text-mcj-navy focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber">
         </div>
         <div>
-          <label class="block text-[11px] font-bold text-mcj-navy uppercase mb-1">Data</label>
-          <input type="date" id="reportDate" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber">
+          <label class="block text-[11px] font-bold text-mcj-navy uppercase mb-1">Data <span class="normal-case font-medium text-slate-400">(hoje)</span></label>
+          <input type="date" id="reportDate" readonly tabindex="-1" aria-readonly="true" title="A data é sempre a do dia em que o relatório é feito" class="w-full rounded-xl border border-slate-200 bg-slate-100 text-slate-600 px-3 py-2.5 text-sm cursor-not-allowed pointer-events-none">
         </div>
         <div>
           <label class="block text-[11px] font-bold text-mcj-navy uppercase mb-1">Tipo</label>
           <select id="maintenanceType" class="w-full rounded-xl border border-slate-300 px-2 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber">
-            <option value="Preventiva">Preventiva</option>
             <option value="Corretiva">Corretiva</option>
-            <option value="Preditiva">Preditiva</option>
-            <option value="Instalação">Instalação</option>
+            <option value="Preventiva">Preventiva</option>
+            <option value="Inspeção">Inspeção</option>
+            <option value="Visita Técnica">Visita Técnica</option>
           </select>
         </div>
         <div>
           <label class="block text-[11px] font-bold text-mcj-navy uppercase mb-1">Status</label>
           <select id="reportStatus" class="w-full rounded-xl border border-slate-300 px-2 py-2.5 text-sm bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-mcj-amber focus:border-mcj-amber">
-            <option value="Concluída">Concluída</option>
-            <option value="Em Andamento">Em Andamento</option>
-            <option value="Pendente de Peça">Pendente de Peça</option>
-            <option value="Aguardando Aprovação">Aguardando Aprovação</option>
+            <option value="Aberta">Aberta</option>
+            <option value="Em andamento">Em andamento</option>
+            <option value="Concluído">Concluído</option>
           </select>
         </div>
       </div>
@@ -329,38 +328,35 @@
       </div>
     </section>
 
-    <!-- SEÇÃO 2: DESCRIÇÃO E ATIVIDADES REALIZADAS -->
+    <!-- SEÇÃO 2: ALARME OU PROBLEMA IDENTIFICADO -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center gap-2.5">
         <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">2</span>
-        <h2 class="text-white font-bold text-sm uppercase tracking-wide">Descrição e Atividades Realizadas</h2>
+        <h2 class="text-white font-bold text-sm uppercase tracking-wide">Alarme ou Problema Identificado</h2>
       </div>
 
-      <div class="p-5 space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">O que foi solicitado / problema encontrado</label>
-          <textarea id="problemDescription" rows="3" class="w-full rounded-xl border border-slate-300 p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Descreva o chamado, sintomas apresentados ou escopo da preventiva..."></textarea>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="block text-xs font-bold text-slate-700 uppercase">Atividades realizadas</label>
-            <button type="button" onclick="addActivityRow()" class="bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
-              <i class="fa-solid fa-plus"></i> Adicionar
-            </button>
-          </div>
-          <div class="space-y-2" id="activitiesContainer">
-            <!-- Linhas dinâmicas inseridas via JS -->
-          </div>
-        </div>
+      <div class="p-5">
+        <textarea id="problemDescription" rows="3" aria-label="Alarme ou problema identificado" class="w-full rounded-xl border border-slate-300 p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Descreva o alarme, a falha ou o problema identificado no equipamento..."></textarea>
       </div>
     </section>
 
-    <!-- SEÇÃO 3: MATERIAIS UTILIZADOS (OPCIONAL) -->
+    <!-- SEÇÃO 3: DESCRIÇÃO DO SERVIÇO REALIZADO -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center gap-2.5">
+        <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">3</span>
+        <h2 class="text-white font-bold text-sm uppercase tracking-wide">Descrição do Serviço Realizado</h2>
+      </div>
+
+      <div class="p-5">
+        <textarea id="serviceDescription" rows="5" aria-label="Descrição do serviço realizado" class="w-full rounded-xl border border-slate-300 p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Descreva o serviço executado: inspeções, ajustes, substituições, testes..."></textarea>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 4: MATERIAIS UTILIZADOS (OPCIONAL) -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
-          <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">3</span>
+          <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">4</span>
           <h2 class="text-white font-bold text-sm uppercase tracking-wide">Materiais Utilizados <span class="normal-case font-medium text-slate-300 text-[11px] lowercase">(opcional)</span></h2>
         </div>
         <button type="button" onclick="addMaterialRow()" class="bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
@@ -374,11 +370,11 @@
       <p class="px-5 pb-4 text-[11px] text-slate-400" id="materialsEmptyHint">Nenhum material adicionado. Use o botão acima se foi utilizada alguma peça ou insumo.</p>
     </section>
 
-    <!-- SEÇÃO 4: FOTOS -->
+    <!-- SEÇÃO 5: FOTOS -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
-          <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">4</span>
+          <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">5</span>
           <h2 class="text-white font-bold text-sm uppercase tracking-wide">Fotos</h2>
         </div>
       </div>
@@ -396,10 +392,10 @@
       </div>
     </section>
 
-    <!-- SEÇÃO 5: CONCLUSÃO E ASSINATURA -->
+    <!-- SEÇÃO 6: CONCLUSÃO E ASSINATURA -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center gap-2.5">
-        <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">5</span>
+        <span class="bg-mcj-amber text-mcj-dark font-extrabold text-xs px-2 py-0.5 rounded">6</span>
         <h2 class="text-white font-bold text-sm uppercase tracking-wide">Conclusão e Assinatura</h2>
       </div>
 
@@ -590,18 +586,23 @@
           <!-- SEÇÃO 2 -->
           <div class="pdf-section mb-4">
             <div class="section-bar">
-              <span>2. Descrição e Atividades Realizadas</span>
+              <span>2. Alarme ou Problema Identificado</span>
             </div>
-            <div class="border border-slate-300 bg-slate-50/50 p-2.5 text-[11px] leading-relaxed text-slate-800 whitespace-pre-line mb-2" id="pdf_problemDescription">-</div>
-            <ul class="text-[11px] leading-relaxed text-slate-800 list-disc pl-5 space-y-0.5" id="pdf_activitiesList">
-              <!-- Preenchido via JS -->
-            </ul>
+            <div class="border border-slate-300 bg-slate-50/50 p-2.5 text-[11px] leading-relaxed text-slate-800 whitespace-pre-line" id="pdf_problemDescription">-</div>
+          </div>
+
+          <!-- SEÇÃO 3 (serviço) -->
+          <div class="pdf-section mb-4">
+            <div class="section-bar">
+              <span>3. Descrição do Serviço Realizado</span>
+            </div>
+            <div class="border border-slate-300 bg-slate-50/50 p-2.5 text-[11px] leading-relaxed text-slate-800 whitespace-pre-line" id="pdf_serviceDescription">-</div>
           </div>
 
           <!-- SEÇÃO 3 -->
           <div class="pdf-section mb-4" id="pdf_materialsSection">
             <div class="section-bar">
-              <span>3. Materiais Utilizados</span>
+              <span>4. Materiais Utilizados</span>
             </div>
             <table class="report-table">
               <thead>
@@ -619,7 +620,7 @@
           <!-- SEÇÃO 4 -->
           <div class="mb-4" id="pdf_photosSection">
             <div class="section-bar pdf-section">
-              <span>4. Fotos</span>
+              <span>5. Fotos</span>
             </div>
             <div id="pdf_photosContainer" class="grid grid-cols-3 gap-2">
               <!-- Quadros fotográficos renderizados via JS com break-inside: avoid -->
@@ -629,7 +630,7 @@
           <!-- SEÇÃO 5 -->
           <div class="pdf-section mb-4" id="pdf_signatureSection">
             <div class="section-bar">
-              <span>5. Conclusão e Assinatura</span>
+              <span>6. Conclusão e Assinatura</span>
             </div>
             <div class="border border-slate-300 bg-slate-50/50 p-2.5 text-[11px] leading-relaxed text-slate-800 whitespace-pre-line min-h-[40px] mb-3" id="pdf_conclusionText">-</div>
             <div class="grid grid-cols-2 gap-4 pt-1">
@@ -1269,9 +1270,7 @@
         // Textos simples (o envio é um <form> POST comum: arrays/objetos
         // precisam virar string antes, já que input.value só aceita texto)
         // para alimentar a planilha nova de Histórico de Manutenção.
-        const atividadesTexto = (d.activities || [])
-          .filter(a => a && a.trim())
-          .join('\n');
+        const atividadesTexto = (d.serviceDescription || '').trim();
         const materiaisTexto = (d.materials || [])
           .filter(m => (m.desc && m.desc.trim()) || (m.qty && m.qty.trim()))
           .map(m => `${m.desc || '-'} (${m.qty || '-'})`)
@@ -1607,6 +1606,9 @@
       }
 
       syncSignatureNames();
+      lockReportDateToToday();
+      // Se o app ficar aberto de um dia para o outro, a data acompanha o dia atual
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) lockReportDateToToday(); });
 
       atualizarIndicadorConectividade();
       updateSyncQueueBanner();
@@ -1625,19 +1627,28 @@
       });
     });
 
+    // Data do relatório = sempre o dia de hoje (campo bloqueado para edição)
+    function todayIso() {
+      const t = new Date();
+      return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    }
+    function lockReportDateToToday() {
+      document.getElementById('reportDate').value = todayIso();
+    }
+
+    // Aplica um valor salvo a um <select> só se ele ainda existir nas opções
+    function setSelectValue(id, value) {
+      const el = document.getElementById(id);
+      const ok = [...el.options].some(o => o.value === value);
+      el.value = ok ? value : el.options[0].value;
+    }
+
     function initDefaultForm() {
-      const today = new Date();
-      const yyyy = today.getFullYear();
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const dd = String(today.getDate()).padStart(2, '0');
-      document.getElementById('reportDate').value = `${yyyy}-${mm}-${dd}`;
+      lockReportDateToToday();
       generateNewReportNumber(false);
 
       photos = [];
       renderPhotoCards();
-
-      document.getElementById('activitiesContainer').innerHTML = '';
-      addActivityRow('');
 
       document.getElementById('materialsContainer').innerHTML = '';
       updateMaterialsEmptyHint();
@@ -1682,27 +1693,7 @@
       return match ? match[1] : '-';
     }
 
-    // ==================== LISTA DINÂMICA: ATIVIDADES (SEÇÃO 2) ====================
-    function addActivityRow(texto = '') {
-      const container = document.getElementById('activitiesContainer');
-      const row = document.createElement('div');
-      row.className = 'activity-row flex items-start gap-2';
-      row.innerHTML = `
-        <input type="text" class="act-text flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Ex: Inspeção visual, reaperto de bornes, teste em carga..." value="${escapeHtml(texto)}">
-        <button type="button" onclick="removeActivityRow(this)" class="text-rose-600 hover:bg-rose-100 p-2 rounded-lg transition shrink-0" title="Remover">
-          <i class="fa-solid fa-trash-can"></i>
-        </button>
-      `;
-      container.appendChild(row);
-    }
-
-    function removeActivityRow(btn) {
-      const row = btn.closest('.activity-row');
-      if (row) row.remove();
-      saveStateToLocalStorage();
-    }
-
-    // ==================== LISTA DINÂMICA: MATERIAIS (SEÇÃO 3, OPCIONAL) ====================
+    // ==================== LISTA DINÂMICA: MATERIAIS (SEÇÃO 4, OPCIONAL) ====================
     function addMaterialRow(desc = '', qty = '') {
       const container = document.getElementById('materialsContainer');
       const row = document.createElement('div');
@@ -1732,7 +1723,7 @@
       hint.classList.toggle('hidden', container.children.length > 0);
     }
 
-    // ==================== UPLOAD E COMPRESSÃO DE FOTOS (SEÇÃO 4) ====================
+    // ==================== UPLOAD E COMPRESSÃO DE FOTOS (SEÇÃO 5) ====================
     // Lista única e flexível de fotos — sem categorias fixas obrigatórias. O
     // técnico toca em "Adicionar Foto" e anexa quantas forem necessárias, cada
     // uma com uma legenda opcional.
@@ -1848,7 +1839,7 @@
       grid.appendChild(addWrap);
     }
 
-    // ==================== ASSINATURA DIGITAL TOUCH/MOUSE (SEÇÃO 5) ====================
+    // ==================== ASSINATURA DIGITAL TOUCH/MOUSE (SEÇÃO 6) ====================
     function initSignaturePad(key, canvasId) {
       const canvas = document.getElementById(canvasId);
       const ctx = canvas.getContext('2d');
@@ -1955,11 +1946,6 @@
 
     // ==================== SALVAMENTO LOCAL (localStorage) ====================
     function collectFormData() {
-      const activities = [];
-      document.querySelectorAll('.activity-row .act-text').forEach(input => {
-        activities.push(input.value);
-      });
-
       const materials = [];
       document.querySelectorAll('.material-row').forEach(row => {
         materials.push({
@@ -1970,7 +1956,7 @@
 
       return {
         reportNumber: document.getElementById('reportNumber').value,
-        reportDate: document.getElementById('reportDate').value,
+        reportDate: todayIso(),
         maintenanceType: document.getElementById('maintenanceType').value,
         reportStatus: document.getElementById('reportStatus').value,
         technician: document.getElementById('technician').value,
@@ -1981,7 +1967,7 @@
         endTime: document.getElementById('endTime').value,
         totalDuration: getTotalDurationText(),
         problemDescription: document.getElementById('problemDescription').value,
-        activities,
+        serviceDescription: document.getElementById('serviceDescription').value,
         materials,
         photos,
         conclusionText: document.getElementById('conclusionText').value,
@@ -2006,9 +1992,9 @@
 
     function loadStateFromObject(data) {
       document.getElementById('reportNumber').value = data.reportNumber || '';
-      document.getElementById('reportDate').value = data.reportDate || '';
-      document.getElementById('maintenanceType').value = data.maintenanceType || 'Preventiva';
-      document.getElementById('reportStatus').value = data.reportStatus || 'Concluída';
+      lockReportDateToToday(); // ignora a data salva: o relatório é sempre do dia de hoje
+      setSelectValue('maintenanceType', data.maintenanceType);
+      setSelectValue('reportStatus', data.reportStatus);
       document.getElementById('technician').value = data.technician || '';
       document.getElementById('requester').value = data.requester || '';
       syncSignatureNames();
@@ -2021,13 +2007,10 @@
       const hint = document.getElementById('durationHint');
       if (hint) hint.textContent = data.totalDuration ? `Tempo total: ${data.totalDuration}` : 'Tempo total calculado automaticamente.';
 
-      const actContainer = document.getElementById('activitiesContainer');
-      actContainer.innerHTML = '';
-      if (data.activities && data.activities.length) {
-        data.activities.forEach(a => addActivityRow(a));
-      } else {
-        addActivityRow('');
-      }
+      // Rascunhos antigos guardavam uma lista "activities": junta em um texto só
+      document.getElementById('serviceDescription').value = data.serviceDescription != null
+        ? data.serviceDescription
+        : (data.activities || []).filter(a => a && a.trim()).join('\n');
 
       const matContainer = document.getElementById('materialsContainer');
       matContainer.innerHTML = '';
@@ -2064,7 +2047,7 @@
         reportNumber: `RM-${yyyy}-001`,
         reportDate: `${yyyy}-${mm}-${dd}`,
         maintenanceType: 'Preventiva',
-        reportStatus: 'Concluída',
+        reportStatus: 'Concluído',
         technician: 'Carlos Mendes',
         requester: 'Maria Oliveira',
         location: 'Linha de envase - Área 02',
@@ -2072,13 +2055,8 @@
         startTime: `${yyyy}-${mm}-${dd}T08:00`,
         endTime: `${yyyy}-${mm}-${dd}T10:30`,
         totalDuration: '2h30min',
-        problemDescription: 'Inspeção preventiva eletrônica no painel de acionamento, verificando aquecimento nos bornes de potência, condições dos ventiladores e parâmetros de operação do inversor.',
-        activities: [
-          'Inspeção visual e termográfica: sem pontos de sobreaquecimento aparentes',
-          'Reaperto de conexões e bornes de força e comando',
-          'Limpeza eletrônica interna com ar seco e limpa contato',
-          'Teste operacional em carga: frequência e corrente nominais estáveis'
-        ],
+        problemDescription: 'Alarme de sobretemperatura (F051) no inversor durante a operação da linha.',
+        serviceDescription: 'Inspeção visual e termográfica: sem pontos de sobreaquecimento aparentes.\nReaperto de conexões e bornes de força e comando.\nLimpeza eletrônica interna com ar seco e limpa contato.\nTeste operacional em carga: frequência e corrente nominais estáveis.',
         materials: [
           { desc: 'Spray Limpa Contato Eletrônico 300ml', qty: '01 un.' },
           { desc: 'Pano antiestático industrial', qty: '04 un.' }
@@ -2137,9 +2115,9 @@
 
       const statusEl = document.getElementById('pdf_reportStatus');
       statusEl.textContent = data.reportStatus || '-';
-      if (data.reportStatus === 'Concluída') {
+      if (data.reportStatus === 'Concluído' || data.reportStatus === 'Concluída') {
         statusEl.className = 'inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-900';
-      } else if (data.reportStatus === 'Em Andamento') {
+      } else if (data.reportStatus === 'Em andamento' || data.reportStatus === 'Em Andamento') {
         statusEl.className = 'inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900';
       } else {
         statusEl.className = 'inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-900';
@@ -2156,20 +2134,9 @@
 
       // Seção 2
       document.getElementById('pdf_problemDescription').textContent = data.problemDescription || 'Não informado.';
-      const actList = document.getElementById('pdf_activitiesList');
-      actList.innerHTML = '';
-      const validActs = (data.activities || []).filter(a => a && a.trim());
-      if (validActs.length === 0) {
-        actList.innerHTML = '<li class="text-slate-400 italic list-none">Nenhuma atividade registrada.</li>';
-      } else {
-        validActs.forEach(a => {
-          const li = document.createElement('li');
-          li.textContent = a;
-          actList.appendChild(li);
-        });
-      }
+      document.getElementById('pdf_serviceDescription').textContent = (data.serviceDescription || '').trim() || 'Não informado.';
 
-      // Seção 3 - Materiais (seção inteira some do PDF se não houver nenhum)
+      // Seção 4 - Materiais (seção inteira some do PDF se não houver nenhum)
       const matSection = document.getElementById('pdf_materialsSection');
       const matBody = document.getElementById('pdf_materialsBody');
       matBody.innerHTML = '';
