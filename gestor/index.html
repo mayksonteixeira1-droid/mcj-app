@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Painel do Gestor | MCJ Eletrônica Industrial</title>
 <meta name="theme-color" content="#1B253B" />
-<link rel="icon" type="image/png" href="../favicon-32.png">
+<link rel="icon" type="image/png" href="../registro/favicon-32.png">
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,9 +41,12 @@
   <!-- LOGIN -->
   <div id="loginOverlay" class="fixed inset-0 z-50 bg-mcj-navy flex items-center justify-center p-5">
     <div class="w-full max-w-xs">
-      <div class="text-center mb-6">
-        <div class="text-white font-extrabold text-lg">MCJ Apontamento</div>
-        <div class="text-mcj-amber text-xs font-semibold uppercase tracking-wide">Painel do Gestor — Digite seu PIN</div>
+      <div class="flex flex-col items-center gap-2 mb-6">
+        <img src="../registro/icon-192-any.png" alt="MCJ" class="w-16 h-16 rounded-xl shadow" />
+        <div class="text-center">
+          <div class="text-white font-extrabold text-lg">MCJ Apontamento</div>
+          <div class="text-mcj-amber text-xs font-semibold uppercase tracking-wide">Painel do Gestor — Digite seu PIN</div>
+        </div>
       </div>
       <div class="flex items-center justify-center gap-3 mb-5" id="pinDots">
         <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
@@ -70,9 +73,12 @@
   <div id="app" class="hidden">
     <header class="bg-mcj-navy text-white border-b-4 border-mcj-amber sticky top-0 z-40">
       <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-        <div>
-          <div class="font-extrabold text-base">MCJ <span class="text-mcj-amber font-semibold text-sm uppercase">Painel do Gestor</span></div>
-          <div class="text-xs text-slate-300" id="gestorNome">-</div>
+        <div class="flex items-center gap-3">
+          <img src="../registro/icon-192-any.png" alt="MCJ" class="w-10 h-10 rounded-xl shadow shrink-0" />
+          <div>
+            <div class="font-extrabold text-base">MCJ <span class="text-mcj-amber font-semibold text-sm uppercase">Painel do Gestor</span></div>
+            <div class="text-xs text-slate-300" id="gestorNome">-</div>
+          </div>
         </div>
         <button onclick="fazerLogout()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg font-semibold flex items-center gap-1.5">
           <i class="fa-solid fa-right-from-bracket"></i> Sair
@@ -312,6 +318,8 @@
     carregarOS();
   }
 
+  const materiaisPorOSCache = {}; // evita rebuscar toda vez que o card é reaberto
+
   async function carregarOS() {
     const { data, error } = await sb.rpc('minhas_os', { p_colaborador_id: sessaoAtual.id });
     if (error) { console.error(error); return; }
@@ -320,7 +328,7 @@
     document.getElementById('osLista').innerHTML = (data||[]).map(os => {
       const tecnico = tecnicosCache.find(t => t.id === os.tecnico_id);
       const ativo = ativosCache.find(a => a.id === os.ativo_id);
-      return `<div class="card">
+      return `<div class="card cursor-pointer hover:border-mcj-amber transition" onclick="toggleDetalhesOS('${os.id}')">
         <div class="flex items-center justify-between gap-2 mb-1">
           <span class="text-[11px] font-extrabold px-2 py-0.5 rounded ${cores[os.status]||''}">${nomes[os.status]||os.status}</span>
           <span class="text-[11px] text-slate-400">${new Date(os.data_abertura).toLocaleDateString('pt-BR')}</span>
@@ -329,8 +337,34 @@
         <div class="text-xs text-slate-600 mb-1">${escapeHtml(os.descricao_solicitada||'')}</div>
         <div class="text-xs text-slate-500"><i class="fa-solid fa-user"></i> ${escapeHtml(tecnico ? tecnico.nome : '-')}${os.cliente ? ' · ' + escapeHtml(os.cliente) : ''}</div>
         ${os.descricao_execucao ? `<div class="text-xs text-emerald-700 mt-2 border-t pt-2"><b>Execução:</b> ${escapeHtml(os.descricao_execucao)}</div>` : ''}
+        <div id="detalhes-os-${os.id}" class="hidden text-xs text-slate-600 mt-2 border-t pt-2"></div>
       </div>`;
     }).join('') || '<p class="text-xs text-slate-400">Nenhuma Ordem de Serviço ainda.</p>';
+  }
+
+  async function toggleDetalhesOS(osId) {
+    const painel = document.getElementById('detalhes-os-' + osId);
+    if (!painel) return;
+    if (!painel.classList.contains('hidden')) {
+      painel.classList.add('hidden');
+      return;
+    }
+    painel.classList.remove('hidden');
+    painel.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Carregando materiais...';
+    try {
+      if (!materiaisPorOSCache[osId]) {
+        const { data, error } = await sb.rpc('materiais_da_os', { p_os_id: osId });
+        if (error) throw error;
+        materiaisPorOSCache[osId] = data || [];
+      }
+      const itens = materiaisPorOSCache[osId];
+      painel.innerHTML = itens.length
+        ? '<b>Materiais usados:</b><ul class="list-disc pl-4 mt-1">' + itens.map(i => `<li>${escapeHtml(i.nome)} — ${i.quantidade} ${escapeHtml(i.unidade)}</li>`).join('') + '</ul>'
+        : '<i>Nenhum material do estoque registrado nesta OS.</i>';
+    } catch (e) {
+      painel.innerHTML = '<span class="text-rose-600">Não foi possível carregar os materiais.</span>';
+      console.error(e);
+    }
   }
 
   window.addEventListener('DOMContentLoaded', () => {

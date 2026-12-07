@@ -2298,6 +2298,19 @@
           qty: row.querySelector('.mat-qty').value
         });
       });
+      // Itens dados de baixa no estoque (SEÇÃO 4B) também entram na lista de
+      // materiais do relatório, para aparecerem no PDF igual aos digitados
+      // manualmente na SEÇÃO 4.
+      document.querySelectorAll('.estoque-row').forEach(row => {
+        const materialId = row.querySelector('.est-material').value;
+        const qtd = row.querySelector('.est-qtd').value;
+        if (!materialId || !qtd) return;
+        const material = materiaisCatalogo.find(m => m.id === materialId);
+        materials.push({
+          desc: material ? `${material.nome} (estoque)` : 'Material do estoque',
+          qty: material ? `${qtd} ${material.unidade}` : qtd
+        });
+      });
 
       return {
         reportNumber: document.getElementById('reportNumber').value,
