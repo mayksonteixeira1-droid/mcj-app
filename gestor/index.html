@@ -735,7 +735,7 @@
       if (!osRows || !osRows.length) throw new Error('OS não encontrada.');
       const os = osRows[0];
       const relatorio = os.relatorio || {};
-      osModalAtual = { id: os.id, relatorio };
+      osModalAtual = { id: os.os_id, relatorio };
       preencherModalOS(os, relatorio, materiaisEstoque || []);
     } catch (e) {
       console.error(e);
