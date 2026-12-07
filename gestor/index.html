@@ -87,6 +87,8 @@
         <button class="tab-btn" data-tab="materiais" onclick="mudarAba('materiais')">Estoque</button>
         <button class="tab-btn" data-tab="colaboradores" onclick="mudarAba('colaboradores')">Colaboradores</button>
         <button class="tab-btn" data-tab="relatorios" onclick="mudarAba('relatorios')">Relatórios</button>
+        <button class="tab-btn" data-tab="historico" onclick="mudarAba('historico')">Histórico de Manutenção</button>
+        <button class="tab-btn" data-tab="painel" onclick="mudarAba('painel')">Painel de Controle</button>
       </div>
     </header>
 
@@ -223,6 +225,107 @@
           <input type="text" id="relatoriosBusca" placeholder="Buscar por nº do relatório, cliente, técnico ou tipo..." oninput="renderRelatorios()">
         </div>
         <div id="relatoriosLista" class="space-y-2"></div>
+      </section>
+
+      <!-- ABA: HISTÓRICO DE MANUTENÇÃO (tabela, estilo planilha) -->
+      <section id="tab-historico" class="hidden space-y-4">
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-table-list text-mcj-amber"></i> Histórico de Manutenção</h2>
+          <input type="text" id="historicoBusca" placeholder="Buscar por nº, cliente, técnico, local ou equipamento..." oninput="renderHistorico()">
+        </div>
+        <div class="card overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="text-left text-slate-400 uppercase text-[10px]">
+                <th class="px-2 py-1.5 whitespace-nowrap">Carimbo</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">Nº Relatório</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">Data Atividade</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">Tipo</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">Status</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">Técnico</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">Cliente/Solicitante</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">Local</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">Equipamento</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">Início</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">Término</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">Duração Total</th>
+              </tr>
+            </thead>
+            <tbody id="historicoCorpo"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ABA: PAINEL DE CONTROLE (KPIs + gráficos, com filtros) -->
+      <section id="tab-painel" class="hidden space-y-4">
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-chart-pie text-mcj-amber"></i> Filtros</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label>Tipo</label><select id="pcFiltroTipo" onchange="renderPainel()"><option value="">Todos os Tipos</option></select></div>
+            <div><label>Status</label>
+              <select id="pcFiltroStatus" onchange="renderPainel()">
+                <option value="">Todos os Status</option>
+                <option value="aberta">Aberta</option>
+                <option value="em_execucao">Em execução</option>
+                <option value="concluida">Concluída</option>
+                <option value="cancelada">Cancelada</option>
+              </select>
+            </div>
+            <div><label>Técnico</label><select id="pcFiltroTecnico" onchange="renderPainel()"><option value="">Todos os Técnicos</option></select></div>
+            <div><label>Local/Área</label><select id="pcFiltroLocal" onchange="renderPainel()"><option value="">Todos os Locais</option></select></div>
+            <div><label>Data de abertura — de</label><input type="date" id="pcFiltroDataDe" onchange="renderPainel()"></div>
+            <div><label>Data de abertura — até</label><input type="date" id="pcFiltroDataAte" onchange="renderPainel()"></div>
+          </div>
+          <input type="text" id="pcFiltroBusca" placeholder="Busca rápida: RM, equipamento, cliente..." oninput="renderPainel()" class="mt-3">
+          <button type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2 mt-1" onclick="limparFiltrosPainel()">Limpar filtros</button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="card text-center">
+            <p class="text-[10px] font-bold text-slate-400 uppercase">Total de Registros</p>
+            <p id="pcKpiTotal" class="text-2xl font-extrabold text-mcj-navy">0</p>
+            <p id="pcKpiTotalSub" class="text-[10px] text-slate-400"></p>
+          </div>
+          <div class="card text-center">
+            <p class="text-[10px] font-bold text-slate-400 uppercase">Taxa de Conclusão</p>
+            <p id="pcKpiConclusao" class="text-2xl font-extrabold text-emerald-600">0%</p>
+            <p id="pcKpiConclusaoSub" class="text-[10px] text-slate-400"></p>
+          </div>
+          <div class="card text-center">
+            <p class="text-[10px] font-bold text-slate-400 uppercase">Horas Apontadas</p>
+            <p id="pcKpiHoras" class="text-2xl font-extrabold text-mcj-amberDark">0h</p>
+            <p id="pcKpiHorasSub" class="text-[10px] text-slate-400"></p>
+          </div>
+          <div class="card text-center">
+            <p class="text-[10px] font-bold text-slate-400 uppercase">Assinatura Dupla</p>
+            <p id="pcKpiAssinatura" class="text-2xl font-extrabold text-sky-600">0%</p>
+            <p id="pcKpiAssinaturaSub" class="text-[10px] text-slate-400"></p>
+          </div>
+          <div class="card text-center">
+            <p class="text-[10px] font-bold text-slate-400 uppercase">Evidências (Fotos)</p>
+            <p id="pcKpiFotos" class="text-2xl font-extrabold text-mcj-navy">0</p>
+            <p id="pcKpiFotosSub" class="text-[10px] text-slate-400"></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="card">
+            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-2">Tipo de Manutenção</h3>
+            <div id="pcChartTipo"></div>
+          </div>
+          <div class="card">
+            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-2">Status das Ordens</h3>
+            <div id="pcChartStatus"></div>
+          </div>
+          <div class="card">
+            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-2">Apontamentos por Técnico</h3>
+            <div id="pcChartTecnico"></div>
+          </div>
+          <div class="card">
+            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-2">Volume por Local/Área</h3>
+            <div id="pcChartLocal"></div>
+          </div>
+        </div>
       </section>
 
     </main>
@@ -386,6 +489,9 @@
     preencherFiltrosOS();
     renderOS();
     renderRelatorios();
+    renderHistorico();
+    preencherFiltrosPainel();
+    renderPainel();
   }
 
   function mudarAba(nome) {
@@ -736,6 +842,31 @@
 
   const materiaisPorOSCache = {}; // evita rebuscar toda vez que o card é reaberto
 
+  function nomeTecnicoOS(os) {
+    const t = colaboradoresCache.find(x => x.id === os.tecnico_id) || tecnicosCache.find(x => x.id === os.tecnico_id);
+    return t ? t.nome : '';
+  }
+
+  function relatoriosBase() {
+    return osCache.filter(os => os.tem_relatorio);
+  }
+
+  // Duração em minutos a partir dos horários de início/fim do relatório
+  // (mais confiável do que reler o texto "XhYYmin" já formatado).
+  function duracaoMinutosOS(os) {
+    if (!os.relatorio_start_time || !os.relatorio_end_time) return 0;
+    const ini = new Date(os.relatorio_start_time);
+    const fim = new Date(os.relatorio_end_time);
+    const diffMin = (fim - ini) / 60000;
+    return (isFinite(diffMin) && diffMin > 0) ? diffMin : 0;
+  }
+
+  function formatarHorasMin(totalMinutos) {
+    const h = Math.floor(totalMinutos / 60);
+    const m = Math.round(totalMinutos % 60);
+    return `${h}h ${String(m).padStart(2, '0')}m`;
+  }
+
   let osCache = []; // lista enxuta de todas as OS, para os filtros
   let materiaisPorOSMap = {}; // os_id -> [{material_id, material_nome}], para o filtro de Material
 
@@ -754,6 +885,9 @@
     preencherFiltrosOS();
     renderOS();
     renderRelatorios();
+    renderHistorico();
+    preencherFiltrosPainel();
+    renderPainel();
   }
 
   // Monta as opções dos filtros "Colaborador" e "Material" a partir dos
@@ -838,16 +972,10 @@
     const cores = { aberta:'bg-sky-100 text-sky-900', em_execucao:'bg-amber-100 text-amber-900', concluida:'bg-emerald-100 text-emerald-900', cancelada:'bg-slate-200 text-slate-600' };
     const nomes = { aberta:'Aberta', em_execucao:'Em execução', concluida:'Concluída', cancelada:'Cancelada' };
 
-    const nomeTecnico = (os) => {
-      const t = colaboradoresCache.find(x => x.id === os.tecnico_id) || tecnicosCache.find(x => x.id === os.tecnico_id);
-      return t ? t.nome : '';
-    };
-
-    const lista = osCache
-      .filter(os => os.tem_relatorio)
+    const lista = relatoriosBase()
       .filter(os => {
         if (!busca) return true;
-        const alvo = [os.relatorio_numero, os.relatorio_tipo, os.cliente, nomeTecnico(os)].join(' ').toLowerCase();
+        const alvo = [os.relatorio_numero, os.relatorio_tipo, os.cliente, nomeTecnicoOS(os)].join(' ').toLowerCase();
         return alvo.includes(busca);
       })
       .sort((a, b) => new Date(b.data_fechamento || b.data_abertura) - new Date(a.data_fechamento || a.data_abertura));
@@ -862,9 +990,178 @@
         </div>
         <div class="font-bold text-sm text-mcj-navy">${escapeHtml(os.relatorio_numero || 'Sem nº')}${os.relatorio_tipo ? ' — ' + escapeHtml(os.relatorio_tipo) : ''}</div>
         <div class="text-xs text-slate-600 mb-1">${escapeHtml(ativo ? ativo.nome : '')}${os.cliente ? ' · ' + escapeHtml(os.cliente) : ''}</div>
-        <div class="text-xs text-slate-500"><i class="fa-solid fa-user"></i> ${escapeHtml(nomeTecnico(os) || '-')}</div>
+        <div class="text-xs text-slate-500"><i class="fa-solid fa-user"></i> ${escapeHtml(nomeTecnicoOS(os) || '-')}</div>
       </div>`;
     }).join('') || '<p class="text-xs text-slate-400">Nenhum relatório encontrado.</p>';
+  }
+
+  // ---------- HISTÓRICO DE MANUTENÇÃO (tabela estilo planilha) ----------
+  function renderHistorico() {
+    const busca = (document.getElementById('historicoBusca')?.value || '').trim().toLowerCase();
+    const nomes = { aberta:'Aberta', em_execucao:'Em execução', concluida:'Concluída', cancelada:'Cancelada' };
+
+    const lista = relatoriosBase()
+      .filter(os => {
+        if (!busca) return true;
+        const alvo = [os.relatorio_numero, os.relatorio_tipo, os.cliente, os.relatorio_requester, os.relatorio_location, os.relatorio_equipment, nomeTecnicoOS(os)].join(' ').toLowerCase();
+        return alvo.includes(busca);
+      })
+      .sort((a, b) => new Date(b.data_fechamento || b.data_abertura) - new Date(a.data_fechamento || a.data_abertura));
+
+    const td = (txt) => `<td class="px-2 py-1.5 border-b border-slate-100 whitespace-nowrap">${txt}</td>`;
+
+    document.getElementById('historicoCorpo').innerHTML = lista.map(os => {
+      const carimbo = os.data_fechamento || os.data_abertura;
+      return `<tr class="cursor-pointer hover:bg-amber-50" onclick="abrirDetalhesOS('${os.os_id}')">
+        ${td(carimbo ? new Date(carimbo).toLocaleString('pt-BR') : '-')}
+        ${td('<b>' + escapeHtml(os.relatorio_numero || '-') + '</b>')}
+        ${td(carimbo ? new Date(carimbo).toLocaleDateString('pt-BR') : '-')}
+        ${td(escapeHtml(os.relatorio_tipo || '-'))}
+        ${td(escapeHtml(nomes[os.status] || os.status))}
+        ${td(escapeHtml(nomeTecnicoOS(os) || '-'))}
+        ${td(escapeHtml(os.relatorio_requester || os.cliente || '-'))}
+        ${td(escapeHtml(os.relatorio_location || os.local || '-'))}
+        ${td(escapeHtml(os.relatorio_equipment || '-'))}
+        ${td(os.relatorio_start_time ? new Date(os.relatorio_start_time).toLocaleString('pt-BR') : '-')}
+        ${td(os.relatorio_end_time ? new Date(os.relatorio_end_time).toLocaleString('pt-BR') : '-')}
+        ${td(escapeHtml(os.relatorio_duration || '-'))}
+      </tr>`;
+    }).join('') || '<tr><td colspan="12" class="text-xs text-slate-400 text-center py-4">Nenhum relatório encontrado.</td></tr>';
+  }
+
+  // ---------- PAINEL DE CONTROLE (KPIs + gráficos simples em SVG) ----------
+  function preencherFiltrosPainel() {
+    const base = relatoriosBase();
+
+    const selTipo = document.getElementById('pcFiltroTipo');
+    const tipoAtual = selTipo.value;
+    const tipos = [...new Set(base.map(os => os.relatorio_tipo).filter(Boolean))].sort();
+    selTipo.innerHTML = '<option value="">Todos os Tipos</option>' + tipos.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    selTipo.value = tipoAtual;
+
+    const selTecnico = document.getElementById('pcFiltroTecnico');
+    const tecnicoAtual = selTecnico.value;
+    const idsT = [...new Set(base.map(os => os.tecnico_id).filter(Boolean))];
+    selTecnico.innerHTML = '<option value="">Todos os Técnicos</option>' + idsT.map(id => {
+      const c = colaboradoresCache.find(x => x.id === id) || tecnicosCache.find(x => x.id === id);
+      return `<option value="${id}">${escapeHtml(c ? c.nome : 'Colaborador')}</option>`;
+    }).join('');
+    selTecnico.value = tecnicoAtual;
+
+    const selLocal = document.getElementById('pcFiltroLocal');
+    const localAtual = selLocal.value;
+    const locais = [...new Set(base.map(os => os.relatorio_location || os.local).filter(Boolean))].sort();
+    selLocal.innerHTML = '<option value="">Todos os Locais</option>' + locais.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+    selLocal.value = localAtual;
+  }
+
+  function limparFiltrosPainel() {
+    ['pcFiltroTipo', 'pcFiltroStatus', 'pcFiltroTecnico', 'pcFiltroLocal', 'pcFiltroDataDe', 'pcFiltroDataAte', 'pcFiltroBusca']
+      .forEach(id => { document.getElementById(id).value = ''; });
+    renderPainel();
+  }
+
+  // Donut simples em SVG (sem libs externas) a partir de um mapa {rótulo: quantidade}.
+  function renderDonutSVG(containerId, mapa) {
+    const entries = Object.entries(mapa);
+    const total = entries.reduce((s, [, v]) => s + v, 0);
+    const el = document.getElementById(containerId);
+    if (!total) { el.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Sem dados para os filtros atuais.</p>'; return; }
+    const cores = ['#F7B519', '#1B253B', '#1E8E5A', '#C0392B', '#0EA5E9', '#64748B'];
+    const r = 60, c = 2 * Math.PI * r;
+    let offset = 0;
+    const circles = entries.map(([, valor], i) => {
+      const dash = (valor / total) * c;
+      const circle = `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${cores[i % cores.length]}" stroke-width="26" stroke-dasharray="${dash} ${(c - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 80 80)"></circle>`;
+      offset += dash;
+      return circle;
+    }).join('');
+    const legenda = entries.map(([label, valor], i) => `
+      <div class="flex items-center gap-1.5 text-[11px] text-slate-600">
+        <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:${cores[i % cores.length]}"></span>
+        ${escapeHtml(label)} (${valor})
+      </div>`).join('');
+    el.innerHTML = `<div class="flex items-center gap-4 flex-wrap"><svg viewBox="0 0 160 160" width="130" height="130">${circles}</svg><div class="space-y-1">${legenda}</div></div>`;
+  }
+
+  // Barras horizontais simples a partir de um mapa {rótulo: quantidade}.
+  function renderBarrasSVG(containerId, mapa) {
+    const entries = Object.entries(mapa).sort((a, b) => b[1] - a[1]);
+    const el = document.getElementById(containerId);
+    if (!entries.length) { el.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Sem dados para os filtros atuais.</p>'; return; }
+    const max = Math.max(1, ...entries.map(([, v]) => v));
+    el.innerHTML = entries.map(([label, valor]) => `
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-[11px] text-slate-600 w-24 sm:w-28 truncate shrink-0" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+        <div class="flex-1 bg-slate-100 rounded h-4 overflow-hidden"><div class="h-full bg-mcj-navy" style="width:${(valor / max * 100).toFixed(1)}%"></div></div>
+        <span class="text-[11px] font-bold text-slate-700 w-6 text-right">${valor}</span>
+      </div>`).join('');
+  }
+
+  function renderPainel() {
+    const fTipo = document.getElementById('pcFiltroTipo').value;
+    const fStatus = document.getElementById('pcFiltroStatus').value;
+    const fTecnico = document.getElementById('pcFiltroTecnico').value;
+    const fLocal = document.getElementById('pcFiltroLocal').value;
+    const fDataDe = document.getElementById('pcFiltroDataDe').value;
+    const fDataAte = document.getElementById('pcFiltroDataAte').value;
+    const fBusca = document.getElementById('pcFiltroBusca').value.trim().toLowerCase();
+    const nomesStatus = { aberta:'Aberta', em_execucao:'Em execução', concluida:'Concluída', cancelada:'Cancelada' };
+
+    const dentroPeriodo = (dataIso, de, ate) => {
+      if (!de && !ate) return true;
+      if (!dataIso) return false;
+      const d = dataIso.slice(0, 10);
+      if (de && d < de) return false;
+      if (ate && d > ate) return false;
+      return true;
+    };
+
+    const lista = relatoriosBase().filter(os => {
+      if (fTipo && os.relatorio_tipo !== fTipo) return false;
+      if (fStatus && os.status !== fStatus) return false;
+      if (fTecnico && os.tecnico_id !== fTecnico) return false;
+      if (fLocal && (os.relatorio_location || os.local) !== fLocal) return false;
+      if (!dentroPeriodo(os.data_abertura, fDataDe, fDataAte)) return false;
+      if (fBusca) {
+        const alvo = [os.relatorio_numero, os.relatorio_location, os.relatorio_equipment, os.cliente, os.relatorio_requester, nomeTecnicoOS(os)].join(' ').toLowerCase();
+        if (!alvo.includes(fBusca)) return false;
+      }
+      return true;
+    });
+
+    // KPIs
+    const total = lista.length;
+    const numerosUnicos = new Set(lista.map(os => os.relatorio_numero).filter(Boolean)).size;
+    document.getElementById('pcKpiTotal').textContent = total;
+    document.getElementById('pcKpiTotalSub').textContent = total ? `${numerosUnicos} relatório(s) único(s) (RM)` : '';
+
+    const concluidas = lista.filter(os => os.status === 'concluida').length;
+    document.getElementById('pcKpiConclusao').textContent = (total ? Math.round((concluidas / total) * 100) : 0) + '%';
+    document.getElementById('pcKpiConclusaoSub').textContent = total ? `${concluidas} concluída(s) · ${total - concluidas} não concluída(s)` : '';
+
+    const minutosTotal = lista.reduce((acc, os) => acc + duracaoMinutosOS(os), 0);
+    document.getElementById('pcKpiHoras').textContent = formatarHorasMin(minutosTotal);
+    document.getElementById('pcKpiHorasSub').textContent = total ? `Média de ${formatarHorasMin(minutosTotal / total)} por OS` : '';
+
+    const comDupla = lista.filter(os => os.relatorio_assinatura_tecnico && os.relatorio_assinatura_cliente).length;
+    document.getElementById('pcKpiAssinatura').textContent = (total ? Math.round((comDupla / total) * 100) : 0) + '%';
+    document.getElementById('pcKpiAssinaturaSub').textContent = total ? `${comDupla} de ${total} com assinatura dupla` : '';
+
+    const totalFotos = lista.reduce((acc, os) => acc + (os.relatorio_qtd_fotos || 0), 0);
+    document.getElementById('pcKpiFotos').textContent = totalFotos;
+    document.getElementById('pcKpiFotosSub').textContent = total ? `Média de ${(totalFotos / total).toFixed(1)} fotos por registro` : '';
+
+    // Gráficos
+    const contarPor = (valorFn) => {
+      const mapa = {};
+      lista.forEach(os => { const k = valorFn(os) || 'Não informado'; mapa[k] = (mapa[k] || 0) + 1; });
+      return mapa;
+    };
+    renderDonutSVG('pcChartTipo', contarPor(os => os.relatorio_tipo));
+    renderDonutSVG('pcChartStatus', contarPor(os => nomesStatus[os.status] || os.status));
+    renderBarrasSVG('pcChartTecnico', contarPor(nomeTecnicoOS));
+    renderBarrasSVG('pcChartLocal', contarPor(os => os.relatorio_location || os.local));
   }
 
   // ---------- MODAL DE DETALHES/EDIÇÃO DA OS (abre o relatório do técnico,
