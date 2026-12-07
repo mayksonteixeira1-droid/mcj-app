@@ -140,6 +140,35 @@
           <p class="text-[11px] text-slate-400 mt-2" id="materialDica">Dica: use o botão <i class="fa-solid fa-pen"></i> na lista abaixo para corrigir o saldo ou renomear um material já cadastrado.</p>
         </div>
         <div id="materiaisLista" class="space-y-2"></div>
+
+        <!-- Movimentações de estoque (entrada/saída), com data e cliente -->
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-right-left text-mcj-amber"></i> Registrar movimentação</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label>Item (material)</label><select id="movMaterial"></select></div>
+            <div><label>Tipo</label>
+              <select id="movTipo">
+                <option value="entrada">Entrada (chegou estoque)</option>
+                <option value="saida">Saída (saiu estoque)</option>
+              </select>
+            </div>
+            <div><label>Quantidade</label><input type="number" min="0" step="0.01" id="movQuantidade" placeholder="Quantidade"></div>
+            <div><label>Data</label><input type="date" id="movData"></div>
+            <div><label>Cliente (se for saída)</label><input type="text" id="movCliente" placeholder="Nome do cliente"></div>
+            <div><label>Observação</label><input type="text" id="movObservacao" placeholder="Opcional"></div>
+          </div>
+          <button class="btn-amber mt-3" onclick="registrarMovimento()"><i class="fa-solid fa-floppy-disk"></i> Registrar</button>
+        </div>
+
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-mcj-amber"></i> Histórico de movimentações</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+            <input type="text" id="movBusca" placeholder="Buscar por item ou cliente..." oninput="renderMovimentos()">
+            <input type="date" id="movDataDe" onchange="renderMovimentos()">
+            <input type="date" id="movDataAte" onchange="renderMovimentos()">
+          </div>
+          <div id="movimentosLista" class="space-y-2"></div>
+        </div>
       </section>
 
       <!-- ABA: COLABORADORES -->
@@ -231,7 +260,7 @@
     document.getElementById('loginOverlay').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
     document.getElementById('gestorNome').textContent = sessaoAtual.nome;
-    await Promise.all([carregarAtivos(), carregarTecnicos(), carregarOS(), carregarMateriais(), carregarColaboradores()]);
+    await Promise.all([carregarAtivos(), carregarTecnicos(), carregarOS(), carregarMateriais(), carregarColaboradores(), carregarMovimentos()]);
   }
 
   function mudarAba(nome) {
@@ -339,6 +368,7 @@
           <button title="Excluir" onclick="excluirMaterial('${m.id}')" class="text-rose-700 hover:bg-rose-100 p-2 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>
         </div>
       </div>`).join('') || '<p class="text-xs text-slate-400">Nenhum material cadastrado ainda.</p>';
+    preencherSelectMovMaterial();
   }
 
   function editarMaterial(id) {
@@ -393,6 +423,85 @@
     if (error) { toast('Não foi possível excluir: ' + error.message, true); return; }
     if (editandoMaterialId === id) cancelarEdicaoMaterial();
     carregarMateriais();
+  }
+
+  // ---------- MOVIMENTAÇÕES DE ESTOQUE (entrada/saída) ----------
+  let movimentosCache = [];
+
+  function preencherSelectMovMaterial() {
+    const sel = document.getElementById('movMaterial');
+    if (!sel) return;
+    sel.innerHTML = materiaisCache.map(m => `<option value="${m.id}">${escapeHtml(m.nome)} (saldo: ${m.saldo_atual} ${escapeHtml(m.unidade)})</option>`).join('') || '<option value="">Nenhum material cadastrado</option>';
+  }
+
+  async function carregarMovimentos() {
+    const dataInput = document.getElementById('movData');
+    if (dataInput && !dataInput.value) dataInput.value = new Date().toISOString().slice(0, 10);
+    const { data, error } = await sb.rpc('listar_movimentos_estoque');
+    if (error) { console.error(error); return; }
+    movimentosCache = data || [];
+    renderMovimentos();
+  }
+
+  function renderMovimentos() {
+    const busca = (document.getElementById('movBusca')?.value || '').trim().toLowerCase();
+    const de = document.getElementById('movDataDe')?.value || '';
+    const ate = document.getElementById('movDataAte')?.value || '';
+    const cores = { entrada: 'bg-emerald-100 text-emerald-900', saida: 'bg-rose-100 text-rose-900' };
+    const nomes = { entrada: 'Entrada', saida: 'Saída' };
+
+    const filtrados = movimentosCache.filter(m => {
+      if (busca) {
+        const alvo = `${m.material_nome} ${m.cliente || ''} ${m.observacao || ''}`.toLowerCase();
+        if (!alvo.includes(busca)) return false;
+      }
+      if (de && m.data < de) return false;
+      if (ate && m.data > ate) return false;
+      return true;
+    });
+
+    document.getElementById('movimentosLista').innerHTML = filtrados.map(m => `
+      <div class="card flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded ${cores[m.tipo] || ''}">${nomes[m.tipo] || m.tipo}</span>
+            <span class="text-[11px] text-slate-400">${new Date(m.data + 'T00:00:00').toLocaleDateString('pt-BR')}</span>
+          </div>
+          <div class="font-bold text-sm text-mcj-navy">${escapeHtml(m.material_nome)} — ${m.quantidade} ${escapeHtml(m.unidade)}</div>
+          ${m.cliente ? `<div class="text-xs text-slate-500">Cliente: ${escapeHtml(m.cliente)}</div>` : ''}
+          ${m.observacao ? `<div class="text-xs text-slate-500">${escapeHtml(m.observacao)}</div>` : ''}
+        </div>
+      </div>`).join('') || '<p class="text-xs text-slate-400">Nenhuma movimentação encontrada.</p>';
+  }
+
+  async function registrarMovimento() {
+    const materialId = document.getElementById('movMaterial').value;
+    const tipo = document.getElementById('movTipo').value;
+    const quantidade = parseFloat(document.getElementById('movQuantidade').value);
+    const data = document.getElementById('movData').value || new Date().toISOString().slice(0, 10);
+    const cliente = document.getElementById('movCliente').value.trim();
+    const observacao = document.getElementById('movObservacao').value.trim();
+
+    if (!materialId) { toast('Cadastre ao menos um material antes de registrar movimentações.'); return; }
+    if (!quantidade || quantidade <= 0) { toast('Informe uma quantidade maior que zero.'); return; }
+
+    const { error } = await sb.rpc('registrar_movimento_estoque', {
+      p_gestor_id: sessaoAtual.id,
+      p_material_id: materialId,
+      p_tipo: tipo,
+      p_quantidade: quantidade,
+      p_data: data,
+      p_cliente: cliente,
+      p_observacao: observacao
+    });
+    if (error) { toast('Erro ao registrar: ' + error.message, true); return; }
+
+    document.getElementById('movQuantidade').value = '';
+    document.getElementById('movCliente').value = '';
+    document.getElementById('movObservacao').value = '';
+    toast('Movimentação registrada com sucesso.');
+    carregarMateriais();
+    carregarMovimentos();
   }
 
   // ---------- COLABORADORES ----------
