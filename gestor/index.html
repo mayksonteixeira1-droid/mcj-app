@@ -26,9 +26,32 @@
   .pin-dot.filled{background:#F7B519;}
   .pin-key{font-size:1.5rem;font-weight:800;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:1rem;padding:.9rem 0;transition:background .15s;}
   .pin-key:active{background:rgba(247,181,25,.35);}
-  .tab-btn{font-weight:700;font-size:.8rem;padding:.6rem 1rem;border-radius:.75rem;color:#64748B;white-space:nowrap;}
-  .tab-btn.active{background:#1B253B;color:#fff;}
   .card{background:#fff;border:1px solid #CBD5E1;border-radius:1rem;padding:1rem;}
+
+  /* ---------- Sidebar (modelo Manusis) ---------- */
+  .sidebar{border-right:1px solid rgba(255,255,255,.06);}
+  .nav-cat{border-bottom:1px solid rgba(255,255,255,.04);}
+  .nav-cat-btn{width:100%;display:flex;align-items:center;gap:.65rem;padding:.75rem .9rem;font-size:.72rem;font-weight:800;color:#AEB9CC;text-transform:uppercase;letter-spacing:.03em;text-align:left;white-space:nowrap;overflow:hidden;}
+  .nav-cat-btn:hover{background:rgba(255,255,255,.06);color:#fff;}
+  .nav-cat-btn .nav-cat-icon{width:1.1rem;text-align:center;color:#F7B519;flex-shrink:0;font-size:.85rem;}
+  .nav-cat-btn .nav-cat-chevron{margin-left:auto;font-size:.65rem;transition:transform .15s;flex-shrink:0;color:#64748B;}
+  .nav-cat-btn .nav-cat-chevron.open{transform:rotate(180deg);}
+  .nav-cat-btn.direct.active{background:rgba(247,181,25,.14);color:#F7B519;border-left:3px solid #F7B519;padding-left:calc(.9rem - 3px);}
+  .nav-sub-list{max-height:0;overflow:hidden;transition:max-height .2s ease;background:rgba(0,0,0,.15);}
+  .nav-sub-list.open{max-height:24rem;}
+  .nav-sub-item{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left;padding:.55rem .9rem .55rem 2.65rem;font-size:.76rem;font-weight:600;color:#94A3B8;border-left:3px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .nav-sub-item:hover{background:rgba(255,255,255,.05);color:#fff;}
+  .nav-sub-item.active{background:rgba(247,181,25,.14);color:#F7B519;border-left-color:#F7B519;font-weight:700;}
+  .nav-label{overflow:hidden;text-overflow:ellipsis;}
+  /* estado recolhido (somente desktop) */
+  .sidebar.collapsed{width:4.5rem;}
+  .sidebar.collapsed .nav-label,
+  .sidebar.collapsed .nav-cat-chevron,
+  .sidebar.collapsed .sidebar-collapse-label,
+  .sidebar.collapsed .nav-sub-list{display:none;}
+  .sidebar.collapsed .nav-cat-btn{justify-content:center;padding:.75rem .5rem;}
+  .sidebar.collapsed .nav-cat-btn.direct.active{padding-left:.5rem;}
+  .sidebar.collapsed #sidebarCollapseIcon{transform:rotate(180deg);}
   input,select,textarea{border:1px solid #CBD5E1;border-radius:.75rem;padding:.6rem .8rem;font-size:.875rem;width:100%;}
   input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 2px #F7B519;border-color:#F7B519;}
   label{font-size:.7rem;font-weight:700;color:#1B253B;text-transform:uppercase;display:block;margin-bottom:.25rem;}
@@ -67,32 +90,46 @@
   </div>
 
   <!-- APP -->
-  <div id="app" class="hidden">
-    <header class="bg-mcj-navy text-white border-b-4 border-mcj-amber sticky top-0 z-40">
-      <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <img src="../registro/icon-192-any.png" alt="MCJ" class="w-10 h-10 rounded-xl shadow shrink-0" />
-          <div>
-            <div class="font-extrabold text-base">MCJ <span class="text-mcj-amber font-semibold text-sm uppercase">Painel do Gestor</span></div>
-            <div class="text-xs text-slate-300" id="gestorNome">-</div>
+  <div id="app" class="hidden flex flex-col min-h-screen">
+    <header class="bg-mcj-navy text-white border-b-4 border-mcj-amber sticky top-0 z-40 shrink-0">
+      <div class="px-3 md:px-4 py-2.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 md:gap-3 min-w-0">
+          <button onclick="toggleSidebarMobile()" class="lg:hidden text-white w-9 h-9 shrink-0 rounded-lg hover:bg-white/10 flex items-center justify-center">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <img src="../registro/icon-192-any.png" alt="MCJ" class="w-9 h-9 md:w-10 md:h-10 rounded-xl shadow shrink-0" />
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm md:text-base leading-tight truncate">MCJ <span class="text-mcj-amber font-semibold text-xs md:text-sm uppercase">Painel do Gestor</span></div>
+            <div class="text-[11px] md:text-xs text-slate-300 flex items-center gap-1.5 truncate">
+              <i class="fa-solid fa-house text-mcj-amber text-[10px]"></i>
+              <span id="breadcrumbAtual">Ordens de Serviço</span>
+            </div>
           </div>
         </div>
-        <button onclick="fazerLogout()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg font-semibold flex items-center gap-1.5">
-          <i class="fa-solid fa-right-from-bracket"></i> Sair
-        </button>
-      </div>
-      <div class="max-w-4xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
-        <button class="tab-btn active" data-tab="os" onclick="mudarAba('os')">Ordens de Serviço</button>
-        <button class="tab-btn" data-tab="ativos" onclick="mudarAba('ativos')">Ativos</button>
-        <button class="tab-btn" data-tab="materiais" onclick="mudarAba('materiais')">Estoque</button>
-        <button class="tab-btn" data-tab="colaboradores" onclick="mudarAba('colaboradores')">Colaboradores</button>
-        <button class="tab-btn" data-tab="relatorios" onclick="mudarAba('relatorios')">Relatórios</button>
-        <button class="tab-btn" data-tab="historico" onclick="mudarAba('historico')">Histórico de Manutenção</button>
-        <button class="tab-btn" data-tab="painel" onclick="mudarAba('painel')">Painel de Controle</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="text-right hidden sm:block">
+            <div class="text-xs font-bold leading-tight" id="gestorNome">-</div>
+            <div class="text-[10px] text-mcj-amber uppercase font-semibold tracking-wide">Gestor</div>
+          </div>
+          <button onclick="fazerLogout()" title="Sair" class="text-xs bg-white/10 hover:bg-white/20 w-9 h-9 rounded-lg font-semibold flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
       </div>
     </header>
 
-    <main class="max-w-4xl mx-auto px-4 py-5 space-y-5">
+    <div class="flex flex-1 min-h-0 relative">
+      <div id="sidebarBackdrop" onclick="toggleSidebarMobile()" class="hidden fixed inset-0 bg-slate-900/50 z-30 lg:hidden"></div>
+
+      <aside id="sidebar" class="sidebar -translate-x-full lg:translate-x-0 fixed lg:sticky top-[61px] lg:top-[61px] left-0 h-[calc(100vh-61px)] w-64 bg-mcj-dark flex flex-col z-40 shrink-0 transition-transform duration-200">
+        <nav id="sidebarNav" class="flex-1 overflow-y-auto py-2"></nav>
+        <button onclick="toggleSidebarCollapse()" class="sidebar-collapse-btn hidden lg:flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-white/5 border-t border-white/10 py-3 text-xs font-semibold shrink-0">
+          <i class="fa-solid fa-angles-left transition-transform" id="sidebarCollapseIcon"></i>
+          <span class="sidebar-collapse-label">Recolher</span>
+        </button>
+      </aside>
+
+      <main class="flex-1 min-w-0 px-4 py-5"><div class="max-w-5xl mx-auto space-y-5">
 
       <!-- ABA: ORDENS DE SERVIÇO -->
       <section id="tab-os" class="space-y-4">
@@ -335,7 +372,8 @@
         </div>
       </section>
 
-    </main>
+      </div></main>
+    </div>
   </div>
 
   <!-- MODAL: ABRIR / EDITAR / EXCLUIR UMA ORDEM DE SERVIÇO -->
@@ -498,6 +536,8 @@
     document.getElementById('loginOverlay').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
     document.getElementById('gestorNome').textContent = sessaoAtual.nome;
+    renderSidebar();
+    mudarAba('os');
     await Promise.all([carregarAtivos(), carregarTecnicos(), carregarOS(), carregarMateriais(), carregarColaboradores(), carregarMovimentos()]);
     // Reexecuta para garantir nomes corretos de colaborador nos filtros/cards
     // da aba OS, mesmo se carregarOS() tiver terminado antes de carregarColaboradores().
@@ -509,10 +549,99 @@
     renderPainel();
   }
 
+  // ---------- MENU LATERAL (modelo Manusis: categorias com sub-itens) ----------
+  const NAV_MENU = [
+    { tab: 'painel', label: 'Painel de Controle', icon: 'fa-chart-pie' },
+    { key: 'os-cat', label: 'Ordens de Serviço', icon: 'fa-clipboard-list', items: [
+        { tab: 'os', label: 'Ordens de Serviço' },
+        { tab: 'relatorios', label: 'Relatórios' },
+        { tab: 'historico', label: 'Histórico de Manutenção' },
+      ] },
+    { key: 'materiais-cat', label: 'Materiais', icon: 'fa-boxes-stacked', items: [
+        { tab: 'materiais', label: 'Estoque e Movimentação' },
+      ] },
+    { key: 'cadastros-cat', label: 'Cadastros', icon: 'fa-users-gear', items: [
+        { tab: 'ativos', label: 'Ativos' },
+        { tab: 'colaboradores', label: 'Colaboradores' },
+      ] },
+  ];
+  const navCategoriasAbertas = new Set();
+
+  function renderSidebar() {
+    const nav = document.getElementById('sidebarNav');
+    nav.innerHTML = NAV_MENU.map(cat => {
+      if (!cat.items) {
+        return `
+          <div class="nav-cat">
+            <button type="button" class="nav-cat-btn direct" data-tab="${cat.tab}" onclick="mudarAba('${cat.tab}')" title="${escapeHtml(cat.label)}">
+              <i class="fa-solid ${cat.icon} nav-cat-icon"></i>
+              <span class="nav-label">${escapeHtml(cat.label)}</span>
+            </button>
+          </div>`;
+      }
+      return `
+        <div class="nav-cat">
+          <button type="button" class="nav-cat-btn" data-cat="${cat.key}" onclick="toggleNavCategoria('${cat.key}')" title="${escapeHtml(cat.label)}">
+            <i class="fa-solid ${cat.icon} nav-cat-icon"></i>
+            <span class="nav-label">${escapeHtml(cat.label)}</span>
+            <i class="fa-solid fa-chevron-down nav-cat-chevron" id="chev-${cat.key}"></i>
+          </button>
+          <div class="nav-sub-list" id="sub-${cat.key}">
+            ${cat.items.map(it => `
+              <button type="button" class="nav-sub-item" data-tab="${it.tab}" onclick="mudarAba('${it.tab}')">
+                <span class="nav-label">${escapeHtml(it.label)}</span>
+              </button>`).join('')}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function categoriaDaAba(nome) {
+    return NAV_MENU.find(c => c.items && c.items.some(it => it.tab === nome));
+  }
+
+  function toggleNavCategoria(key, forcarAberta) {
+    const sub = document.getElementById('sub-' + key);
+    const chev = document.getElementById('chev-' + key);
+    if (!sub) return;
+    const abrir = forcarAberta === true ? true : (forcarAberta === false ? false : !sub.classList.contains('open'));
+    sub.classList.toggle('open', abrir);
+    chev && chev.classList.toggle('open', abrir);
+    if (abrir) navCategoriasAbertas.add(key); else navCategoriasAbertas.delete(key);
+  }
+
+  function toggleSidebarMobile() {
+    document.getElementById('sidebar').classList.toggle('-translate-x-full');
+    document.getElementById('sidebarBackdrop').classList.toggle('hidden');
+  }
+
+  function toggleSidebarCollapse() {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+  }
+
   function mudarAba(nome) {
     document.querySelectorAll('[id^="tab-"]').forEach(s => s.classList.add('hidden'));
     document.getElementById('tab-' + nome).classList.remove('hidden');
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === nome));
+
+    document.querySelectorAll('.nav-cat-btn.direct').forEach(b => b.classList.toggle('active', b.dataset.tab === nome));
+    document.querySelectorAll('.nav-sub-item').forEach(b => b.classList.toggle('active', b.dataset.tab === nome));
+
+    // Abre automaticamente a categoria da aba selecionada e fecha as outras.
+    const catDaAba = categoriaDaAba(nome);
+    NAV_MENU.forEach(cat => {
+      if (cat.items) toggleNavCategoria(cat.key, catDaAba && cat.key === catDaAba.key);
+    });
+
+    const todosItens = NAV_MENU.flatMap(c => c.items || [c]);
+    const item = todosItens.find(it => it.tab === nome);
+    const breadcrumb = document.getElementById('breadcrumbAtual');
+    if (breadcrumb && item) breadcrumb.textContent = item.label;
+
+    // No celular, navegar fecha o menu lateral.
+    if (window.innerWidth < 1024) {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
+    }
   }
 
   // ---------- ATIVOS ----------
