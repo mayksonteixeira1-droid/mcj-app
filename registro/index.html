@@ -1111,7 +1111,8 @@
         currentOsId = null;
       } catch (e) {
         console.error('Erro ao fechar a OS no banco central:', e);
-        showToast('Atenção: o PDF foi gerado, mas não consegui atualizar a Ordem de Serviço no sistema. Avise o gestor.', true);
+        const detalhe = e && e.message ? ` (${e.message})` : '';
+        showToast('Atenção: o PDF foi gerado, mas não consegui atualizar a Ordem de Serviço no sistema' + detalhe + '. Avise o gestor.', true);
       }
     }
 
@@ -2957,7 +2958,7 @@
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toast.classList.add('hidden');
-      }, 4500);
+      }, isWarning ? 9000 : 4500);
     }
   </script>
 </body>
