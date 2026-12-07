@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Painel do Gestor | MCJ Eletrônica Industrial</title>
+<meta name="theme-color" content="#1B253B" />
+<link rel="icon" type="image/png" href="../favicon-32.png">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  tailwind.config = {
+    theme: { extend: { fontFamily: { sans: ['Inter','sans-serif'] },
+      colors: { mcj: { navy:'#1B253B', dark:'#131B2E', amber:'#F7B519', amberDark:'#E09E0B', light:'#F4F6F9', border:'#CBD5E1', green:'#1E8E5A', red:'#C0392B' } } } }
+  }
+</script>
+<style>
+  body{font-family:'Inter',sans-serif;background:#F4F6F9;color:#1E293B;}
+  .pin-dot{width:14px;height:14px;border-radius:9999px;border:2px solid #F7B519;background:transparent;transition:background .15s;}
+  .pin-dot.filled{background:#F7B519;}
+  .pin-key{font-size:1.5rem;font-weight:800;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:1rem;padding:.9rem 0;transition:background .15s;}
+  .pin-key:active{background:rgba(247,181,25,.35);}
+  .tab-btn{font-weight:700;font-size:.8rem;padding:.6rem 1rem;border-radius:.75rem;color:#64748B;white-space:nowrap;}
+  .tab-btn.active{background:#1B253B;color:#fff;}
+  .card{background:#fff;border:1px solid #CBD5E1;border-radius:1rem;padding:1rem;}
+  input,select,textarea{border:1px solid #CBD5E1;border-radius:.75rem;padding:.6rem .8rem;font-size:.875rem;width:100%;}
+  input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 2px #F7B519;border-color:#F7B519;}
+  label{font-size:.7rem;font-weight:700;color:#1B253B;text-transform:uppercase;display:block;margin-bottom:.25rem;}
+  .btn-amber{background:#F7B519;color:#131B2E;font-weight:800;padding:.6rem 1rem;border-radius:.75rem;}
+  .btn-amber:hover{background:#E09E0B;}
+</style>
+</head>
+<body class="min-h-screen">
+
+  <!-- LOGIN -->
+  <div id="loginOverlay" class="fixed inset-0 z-50 bg-mcj-navy flex items-center justify-center p-5">
+    <div class="w-full max-w-xs">
+      <div class="text-center mb-6">
+        <div class="text-white font-extrabold text-lg">MCJ Apontamento</div>
+        <div class="text-mcj-amber text-xs font-semibold uppercase tracking-wide">Painel do Gestor — Digite seu PIN</div>
+      </div>
+      <div class="flex items-center justify-center gap-3 mb-5" id="pinDots">
+        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      </div>
+      <p id="loginError" class="hidden text-rose-300 text-xs font-semibold text-center mb-3">PIN incorreto ou sem permissão de gestor.</p>
+      <div class="grid grid-cols-3 gap-3">
+        <button type="button" class="pin-key" onclick="pinPress('1')">1</button>
+        <button type="button" class="pin-key" onclick="pinPress('2')">2</button>
+        <button type="button" class="pin-key" onclick="pinPress('3')">3</button>
+        <button type="button" class="pin-key" onclick="pinPress('4')">4</button>
+        <button type="button" class="pin-key" onclick="pinPress('5')">5</button>
+        <button type="button" class="pin-key" onclick="pinPress('6')">6</button>
+        <button type="button" class="pin-key" onclick="pinPress('7')">7</button>
+        <button type="button" class="pin-key" onclick="pinPress('8')">8</button>
+        <button type="button" class="pin-key" onclick="pinPress('9')">9</button>
+        <button type="button" class="pin-key opacity-0 pointer-events-none">0</button>
+        <button type="button" class="pin-key" onclick="pinPress('0')">0</button>
+        <button type="button" class="pin-key text-rose-300" onclick="pinBackspace()"><i class="fa-solid fa-delete-left"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="hidden">
+    <header class="bg-mcj-navy text-white border-b-4 border-mcj-amber sticky top-0 z-40">
+      <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div>
+          <div class="font-extrabold text-base">MCJ <span class="text-mcj-amber font-semibold text-sm uppercase">Painel do Gestor</span></div>
+          <div class="text-xs text-slate-300" id="gestorNome">-</div>
+        </div>
+        <button onclick="fazerLogout()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-right-from-bracket"></i> Sair
+        </button>
+      </div>
+      <div class="max-w-4xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
+        <button class="tab-btn active" data-tab="os" onclick="mudarAba('os')">Ordens de Serviço</button>
+        <button class="tab-btn" data-tab="ativos" onclick="mudarAba('ativos')">Ativos</button>
+        <button class="tab-btn" data-tab="materiais" onclick="mudarAba('materiais')">Estoque</button>
+        <button class="tab-btn" data-tab="colaboradores" onclick="mudarAba('colaboradores')">Colaboradores</button>
+      </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 py-5 space-y-5">
+
+      <!-- ABA: ORDENS DE SERVIÇO -->
+      <section id="tab-os" class="space-y-4">
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-plus text-mcj-amber"></i> Abrir nova OS</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label>Ativo / Equipamento</label><select id="osAtivo"></select></div>
+            <div><label>Técnico</label><select id="osTecnico"></select></div>
+            <div><label>Cliente</label><input type="text" id="osCliente" placeholder="Nome do cliente"></div>
+            <div><label>Local</label><input type="text" id="osLocal" placeholder="Ex: Linha de envase - Área 02"></div>
+          </div>
+          <div class="mt-3"><label>O que precisa ser feito</label><textarea id="osDescricao" rows="2" placeholder="Descreva o que o técnico deve atender"></textarea></div>
+          <button class="btn-amber mt-3" onclick="abrirNovaOS()"><i class="fa-solid fa-paper-plane"></i> Abrir e atribuir</button>
+        </div>
+        <div id="osLista" class="space-y-2"></div>
+      </section>
+
+      <!-- ABA: ATIVOS -->
+      <section id="tab-ativos" class="hidden space-y-4">
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar ativo</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="text" id="novoAtivoNome" placeholder="Nome / equipamento">
+            <input type="text" id="novoAtivoCliente" placeholder="Cliente">
+            <input type="text" id="novoAtivoLocal" placeholder="Local">
+          </div>
+          <button class="btn-amber mt-3" onclick="criarAtivo()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        </div>
+        <div id="ativosLista" class="space-y-2"></div>
+      </section>
+
+      <!-- ABA: MATERIAIS -->
+      <section id="tab-materiais" class="hidden space-y-4">
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar material</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="text" id="novoMatNome" placeholder="Nome do material">
+            <input type="text" id="novoMatUnidade" placeholder="Unidade (un, m, kg...)" value="un">
+            <input type="number" id="novoMatSaldo" placeholder="Saldo inicial" value="0">
+          </div>
+          <button class="btn-amber mt-3" onclick="criarMaterial()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        </div>
+        <div id="materiaisLista" class="space-y-2"></div>
+      </section>
+
+      <!-- ABA: COLABORADORES -->
+      <section id="tab-colaboradores" class="hidden space-y-4">
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar colaborador</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="text" id="novoColNome" placeholder="Nome completo">
+            <input type="text" id="novoColPin" placeholder="PIN (4 dígitos)" maxlength="4">
+            <select id="novoColPapel">
+              <option value="tecnico">Técnico</option>
+              <option value="gestor">Gestor</option>
+            </select>
+          </div>
+          <button class="btn-amber mt-3" onclick="criarColaborador()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        </div>
+        <div id="colaboradoresLista" class="space-y-2 text-xs text-slate-500">Lista de técnicos usada nas Ordens de Serviço aparece ao abrir uma nova OS.</div>
+      </section>
+
+    </main>
+  </div>
+
+<script>
+  const SUPABASE_URL = 'https://nevmnziydsvdxuehusqa.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_qLyKcdNg3MTFm_OqKOLy7g_bLSYFMAr';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const SESSAO_KEY = 'mcj_sessao_gestor_v1';
+  let sessaoAtual = null;
+  let pinBuffer = '';
+  let ativosCache = [];
+  let tecnicosCache = [];
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function toast(msg, isError) {
+    alert(msg); // painel interno simples — pode evoluir para um toast visual depois
+    if (isError) console.error(msg);
+  }
+
+  function pinPress(d) {
+    if (pinBuffer.length >= 4) return;
+    pinBuffer += d;
+    atualizarPinDots();
+    if (pinBuffer.length === 4) tentarLogin();
+  }
+  function pinBackspace() {
+    pinBuffer = pinBuffer.slice(0, -1);
+    document.getElementById('loginError').classList.add('hidden');
+    atualizarPinDots();
+  }
+  function atualizarPinDots() {
+    document.querySelectorAll('#pinDots .pin-dot').forEach((d,i) => d.classList.toggle('filled', i < pinBuffer.length));
+  }
+
+  async function tentarLogin() {
+    const pin = pinBuffer;
+    try {
+      const { data, error } = await sb.rpc('login_pin', { p_pin: pin });
+      if (error) throw error;
+      if (!data || data.length === 0 || data[0].papel !== 'gestor') {
+        document.getElementById('loginError').classList.remove('hidden');
+        pinBuffer = ''; atualizarPinDots();
+        return;
+      }
+      sessaoAtual = data[0];
+      localStorage.setItem(SESSAO_KEY, JSON.stringify(sessaoAtual));
+      pinBuffer = '';
+      entrarNoApp();
+    } catch (e) {
+      console.error(e);
+      toast('Não foi possível entrar agora. Verifique a internet.', true);
+      pinBuffer = ''; atualizarPinDots();
+    }
+  }
+
+  function fazerLogout() {
+    sessaoAtual = null;
+    localStorage.removeItem(SESSAO_KEY);
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('loginOverlay').classList.remove('hidden');
+  }
+
+  async function entrarNoApp() {
+    document.getElementById('loginOverlay').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    document.getElementById('gestorNome').textContent = sessaoAtual.nome;
+    await Promise.all([carregarAtivos(), carregarTecnicos(), carregarOS(), carregarMateriais()]);
+  }
+
+  function mudarAba(nome) {
+    document.querySelectorAll('[id^="tab-"]').forEach(s => s.classList.add('hidden'));
+    document.getElementById('tab-' + nome).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === nome));
+  }
+
+  // ---------- ATIVOS ----------
+  async function carregarAtivos() {
+    const { data, error } = await sb.rpc('listar_ativos');
+    if (error) { console.error(error); return; }
+    ativosCache = data || [];
+    document.getElementById('osAtivo').innerHTML = ativosCache.map(a => `<option value="${a.id}">${escapeHtml(a.nome)}</option>`).join('') || '<option value="">Nenhum ativo cadastrado</option>';
+    document.getElementById('ativosLista').innerHTML = ativosCache.map(a => `
+      <div class="card flex items-center justify-between">
+        <div><div class="font-bold text-sm text-mcj-navy">${escapeHtml(a.nome)}</div><div class="text-xs text-slate-500">${escapeHtml(a.cliente||'')} · ${escapeHtml(a.local||'')}</div></div>
+      </div>`).join('') || '<p class="text-xs text-slate-400">Nenhum ativo cadastrado ainda.</p>';
+  }
+  async function criarAtivo() {
+    const nome = document.getElementById('novoAtivoNome').value.trim();
+    if (!nome) { toast('Informe o nome do ativo.'); return; }
+    const cliente = document.getElementById('novoAtivoCliente').value.trim();
+    const local = document.getElementById('novoAtivoLocal').value.trim();
+    const { error } = await sb.rpc('criar_ativo', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_cliente: cliente, p_local: local });
+    if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+    document.getElementById('novoAtivoNome').value = '';
+    document.getElementById('novoAtivoCliente').value = '';
+    document.getElementById('novoAtivoLocal').value = '';
+    carregarAtivos();
+  }
+
+  // ---------- TÉCNICOS (para atribuição de OS) ----------
+  async function carregarTecnicos() {
+    const { data, error } = await sb.rpc('listar_tecnicos');
+    if (error) { console.error(error); return; }
+    tecnicosCache = data || [];
+    document.getElementById('osTecnico').innerHTML = tecnicosCache.map(t => `<option value="${t.id}">${escapeHtml(t.nome)}</option>`).join('') || '<option value="">Nenhum técnico cadastrado</option>';
+  }
+
+  // ---------- MATERIAIS / ESTOQUE ----------
+  async function carregarMateriais() {
+    const { data, error } = await sb.rpc('listar_materiais');
+    if (error) { console.error(error); return; }
+    document.getElementById('materiaisLista').innerHTML = (data||[]).map(m => `
+      <div class="card flex items-center justify-between">
+        <div class="font-bold text-sm text-mcj-navy">${escapeHtml(m.nome)}</div>
+        <div class="text-xs font-mono text-slate-600">${m.saldo_atual} ${escapeHtml(m.unidade)}</div>
+      </div>`).join('') || '<p class="text-xs text-slate-400">Nenhum material cadastrado ainda.</p>';
+  }
+  async function criarMaterial() {
+    const nome = document.getElementById('novoMatNome').value.trim();
+    if (!nome) { toast('Informe o nome do material.'); return; }
+    const unidade = document.getElementById('novoMatUnidade').value.trim() || 'un';
+    const saldo = parseFloat(document.getElementById('novoMatSaldo').value) || 0;
+    const { error } = await sb.rpc('upsert_material', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_unidade: unidade, p_saldo: saldo });
+    if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+    document.getElementById('novoMatNome').value = '';
+    document.getElementById('novoMatSaldo').value = '0';
+    carregarMateriais();
+  }
+
+  // ---------- COLABORADORES ----------
+  async function criarColaborador() {
+    const nome = document.getElementById('novoColNome').value.trim();
+    const pin = document.getElementById('novoColPin').value.trim();
+    const papel = document.getElementById('novoColPapel').value;
+    if (!nome || pin.length !== 4) { toast('Informe o nome e um PIN de 4 dígitos.'); return; }
+    const { error } = await sb.rpc('criar_colaborador', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_pin: pin, p_papel: papel });
+    if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+    document.getElementById('novoColNome').value = '';
+    document.getElementById('novoColPin').value = '';
+    toast('Colaborador cadastrado com sucesso.');
+    carregarTecnicos();
+  }
+
+  // ---------- ORDENS DE SERVIÇO ----------
+  async function abrirNovaOS() {
+    const ativoId = document.getElementById('osAtivo').value;
+    const tecnicoId = document.getElementById('osTecnico').value;
+    const cliente = document.getElementById('osCliente').value.trim();
+    const local = document.getElementById('osLocal').value.trim();
+    const descricao = document.getElementById('osDescricao').value.trim();
+    if (!ativoId || !tecnicoId) { toast('Cadastre ao menos um ativo e um técnico antes de abrir uma OS.'); return; }
+    const { error } = await sb.rpc('abrir_os', { p_gestor_id: sessaoAtual.id, p_ativo_id: ativoId, p_tecnico_id: tecnicoId, p_cliente: cliente, p_local: local, p_descricao_solicitada: descricao });
+    if (error) { toast('Erro ao abrir OS: ' + error.message, true); return; }
+    document.getElementById('osCliente').value = '';
+    document.getElementById('osLocal').value = '';
+    document.getElementById('osDescricao').value = '';
+    toast('Ordem de Serviço aberta e atribuída.');
+    carregarOS();
+  }
+
+  async function carregarOS() {
+    const { data, error } = await sb.rpc('minhas_os', { p_colaborador_id: sessaoAtual.id });
+    if (error) { console.error(error); return; }
+    const cores = { aberta:'bg-sky-100 text-sky-900', em_execucao:'bg-amber-100 text-amber-900', concluida:'bg-emerald-100 text-emerald-900', cancelada:'bg-slate-200 text-slate-600' };
+    const nomes = { aberta:'Aberta', em_execucao:'Em execução', concluida:'Concluída', cancelada:'Cancelada' };
+    document.getElementById('osLista').innerHTML = (data||[]).map(os => {
+      const tecnico = tecnicosCache.find(t => t.id === os.tecnico_id);
+      const ativo = ativosCache.find(a => a.id === os.ativo_id);
+      return `<div class="card">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-[11px] font-extrabold px-2 py-0.5 rounded ${cores[os.status]||''}">${nomes[os.status]||os.status}</span>
+          <span class="text-[11px] text-slate-400">${new Date(os.data_abertura).toLocaleDateString('pt-BR')}</span>
+        </div>
+        <div class="font-bold text-sm text-mcj-navy">${escapeHtml(ativo ? ativo.nome : 'Ativo')} — ${escapeHtml(os.local||'')}</div>
+        <div class="text-xs text-slate-600 mb-1">${escapeHtml(os.descricao_solicitada||'')}</div>
+        <div class="text-xs text-slate-500"><i class="fa-solid fa-user"></i> ${escapeHtml(tecnico ? tecnico.nome : '-')}${os.cliente ? ' · ' + escapeHtml(os.cliente) : ''}</div>
+        ${os.descricao_execucao ? `<div class="text-xs text-emerald-700 mt-2 border-t pt-2"><b>Execução:</b> ${escapeHtml(os.descricao_execucao)}</div>` : ''}
+      </div>`;
+    }).join('') || '<p class="text-xs text-slate-400">Nenhuma Ordem de Serviço ainda.</p>';
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const salva = localStorage.getItem(SESSAO_KEY);
+    if (salva) {
+      try { sessaoAtual = JSON.parse(salva); entrarNoApp(); }
+      catch (e) { localStorage.removeItem(SESSAO_KEY); }
+    }
+  });
+</script>
+</body>
+</html>

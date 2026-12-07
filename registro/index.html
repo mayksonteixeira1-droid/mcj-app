@@ -29,6 +29,9 @@
   <!-- html2pdf.js via CDN para geração fiel de PDF A4 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
+  <!-- Supabase (banco central: login por PIN, Ordens de Serviço e estoque) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <script>
     tailwind.config = {
       theme: {
@@ -59,6 +62,19 @@
       background-color: #F4F6F9;
       color: #1E293B;
     }
+
+    /* Tela de login por PIN */
+    .pin-dot {
+      width: 14px; height: 14px; border-radius: 9999px;
+      border: 2px solid #F7B519; background: transparent; transition: background .15s;
+    }
+    .pin-dot.filled { background: #F7B519; }
+    .pin-key {
+      font-size: 1.5rem; font-weight: 800; color: #fff;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 1rem; padding: 0.9rem 0; transition: background .15s;
+    }
+    .pin-key:active { background: rgba(247,181,25,0.35); }
 
     /* Canvas de Assinatura */
     .signature-pad {
@@ -184,6 +200,66 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- ==================== TELA DE LOGIN POR PIN ==================== -->
+  <div id="loginOverlay" class="fixed inset-0 z-[100] bg-mcj-navy flex items-center justify-center p-5">
+    <div class="w-full max-w-xs">
+      <div class="flex flex-col items-center gap-2 mb-6">
+        <img id="loginLogo" src="" alt="MCJ" class="mcj-logo-target w-16 h-16 rounded-xl shadow" />
+        <div class="text-center">
+          <div class="text-white font-extrabold text-lg">MCJ Apontamento</div>
+          <div class="text-mcj-amber text-xs font-semibold uppercase tracking-wide">Digite seu PIN para entrar</div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-3 mb-5" id="pinDots">
+        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      </div>
+
+      <p id="loginError" class="hidden text-rose-300 text-xs font-semibold text-center mb-3">PIN incorreto. Tente novamente.</p>
+
+      <div class="grid grid-cols-3 gap-3">
+        <button type="button" class="pin-key" onclick="pinPress('1')">1</button>
+        <button type="button" class="pin-key" onclick="pinPress('2')">2</button>
+        <button type="button" class="pin-key" onclick="pinPress('3')">3</button>
+        <button type="button" class="pin-key" onclick="pinPress('4')">4</button>
+        <button type="button" class="pin-key" onclick="pinPress('5')">5</button>
+        <button type="button" class="pin-key" onclick="pinPress('6')">6</button>
+        <button type="button" class="pin-key" onclick="pinPress('7')">7</button>
+        <button type="button" class="pin-key" onclick="pinPress('8')">8</button>
+        <button type="button" class="pin-key" onclick="pinPress('9')">9</button>
+        <button type="button" class="pin-key opacity-0 pointer-events-none">0</button>
+        <button type="button" class="pin-key" onclick="pinPress('0')">0</button>
+        <button type="button" class="pin-key text-rose-300" onclick="pinBackspace()"><i class="fa-solid fa-delete-left"></i></button>
+      </div>
+      <p class="text-slate-400 text-[11px] text-center mt-5">Esqueceu seu PIN? Fale com o gestor responsável.</p>
+    </div>
+  </div>
+
+  <!-- ==================== TELA: MINHAS ORDENS DE SERVIÇO ==================== -->
+  <div id="osListOverlay" class="hidden fixed inset-0 z-[90] bg-mcj-light flex flex-col">
+    <div class="bg-mcj-navy text-white px-4 py-4 border-b-4 border-mcj-amber flex items-center justify-between gap-3 shrink-0">
+      <div>
+        <div class="font-extrabold text-sm" id="osListGreeting">Olá</div>
+        <div class="text-mcj-amber text-[11px] uppercase font-semibold tracking-wide">Ordens de Serviço atribuídas</div>
+      </div>
+      <button type="button" onclick="fazerLogout()" class="text-xs bg-white/10 hover:bg-white/20 text-white font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+        <i class="fa-solid fa-right-from-bracket"></i> Sair
+      </button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 space-y-3 max-w-2xl w-full mx-auto">
+      <button type="button" onclick="abrirFormularioAvulso()" class="w-full text-left bg-white border-2 border-dashed border-slate-300 hover:border-mcj-amber rounded-2xl p-4 flex items-center gap-3 transition">
+        <i class="fa-solid fa-pen text-mcj-navy"></i>
+        <div>
+          <div class="font-bold text-sm text-mcj-navy">Registrar atendimento avulso</div>
+          <div class="text-xs text-slate-500">Sem Ordem de Serviço vinculada</div>
+        </div>
+      </button>
+      <div id="osListContainer" class="space-y-3"></div>
+      <div id="osListEmpty" class="hidden text-center text-slate-400 text-sm py-8">Nenhuma Ordem de Serviço em aberto no momento.</div>
+      <div id="osListLoading" class="text-center text-slate-400 text-sm py-8">Carregando...</div>
+    </div>
+  </div>
+
   <!-- ==================== CABEÇALHO DA APLICAÇÃO ==================== -->
   <header class="bg-mcj-navy text-white border-b-4 border-mcj-amber sticky top-0 z-40 shadow-lg no-print">
     <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -229,6 +305,16 @@
           <i class="fa-solid fa-trash-can"></i>
           <span class="hidden sm:inline">Limpar</span>
         </button>
+
+        <button type="button" onclick="voltarParaListaOS()" class="text-xs sm:text-sm bg-slate-700/80 hover:bg-slate-600 text-white font-medium px-3 py-2 rounded-lg transition flex items-center gap-1.5 border border-slate-600" title="Voltar para a lista de Ordens de Serviço">
+          <i class="fa-solid fa-list-check"></i>
+          <span class="hidden sm:inline">Minhas OS</span>
+        </button>
+
+        <span id="sessionBadge" class="text-xs bg-mcj-dark/80 text-mcj-amber border border-mcj-amber/30 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5">
+          <i class="fa-solid fa-user"></i>
+          <span id="sessionBadgeName">-</span>
+        </span>
       </div>
     </div>
   </header>
@@ -368,6 +454,21 @@
         <!-- Linhas dinâmicas inseridas via JS -->
       </div>
       <p class="px-5 pb-4 text-[11px] text-slate-400" id="materialsEmptyHint">Nenhum material adicionado. Use o botão acima se foi utilizada alguma peça ou insumo.</p>
+    </section>
+
+    <!-- SEÇÃO 4B: BAIXA DE ESTOQUE (só aparece quando o atendimento está vinculado a uma OS) -->
+    <section id="estoqueSection" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-mcj-navy px-5 py-3 border-b-2 border-mcj-amber flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-boxes-stacked text-mcj-amber"></i>
+          <h2 class="text-white font-bold text-sm uppercase tracking-wide">Baixa de Estoque <span class="normal-case font-medium text-slate-300 text-[11px] lowercase">(almoxarifado)</span></h2>
+        </div>
+        <button type="button" onclick="addEstoqueRow()" class="bg-mcj-amber hover:bg-mcj-amberDark text-mcj-dark font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+          <i class="fa-solid fa-plus"></i> Adicionar
+        </button>
+      </div>
+      <div class="p-5 space-y-2" id="estoqueContainer"></div>
+      <p class="px-5 pb-4 text-[11px] text-slate-400" id="estoqueEmptyHint">Nenhum item do estoque usado. Use o botão acima para descontar peças do almoxarifado.</p>
     </section>
 
     <!-- SEÇÃO 5: FOTOS -->
@@ -782,6 +883,250 @@
 
   <!-- ==================== SCRIPTS DA APLICAÇÃO ==================== -->
   <script>
+    // ==================== SUPABASE: LOGIN POR PIN, ORDENS DE SERVIÇO E ESTOQUE ====================
+    const SUPABASE_URL = 'https://nevmnziydsvdxuehusqa.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_qLyKcdNg3MTFm_OqKOLy7g_bLSYFMAr';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const SESSAO_KEY = 'mcj_sessao_v1';
+    let sessaoAtual = null;     // { id, nome, papel }
+    let currentOsId = null;    // OS vinculada ao atendimento em edição (ou null = avulso)
+    let materiaisCatalogo = []; // cache dos materiais do almoxarifado nesta sessão
+    let ativosCatalogo = [];    // cache dos ativos/equipamentos cadastrados pelo gestor
+    let pinBuffer = '';
+
+    function pinPress(d) {
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += d;
+      updatePinDots();
+      if (pinBuffer.length === 4) tentarLogin();
+    }
+    function pinBackspace() {
+      pinBuffer = pinBuffer.slice(0, -1);
+      document.getElementById('loginError').classList.add('hidden');
+      updatePinDots();
+    }
+    function updatePinDots() {
+      const dots = document.querySelectorAll('#pinDots .pin-dot');
+      dots.forEach((d, i) => d.classList.toggle('filled', i < pinBuffer.length));
+    }
+
+    async function tentarLogin() {
+      const pin = pinBuffer;
+      try {
+        const { data, error } = await sb.rpc('login_pin', { p_pin: pin });
+        if (error) throw error;
+        if (!data || data.length === 0) {
+          document.getElementById('loginError').classList.remove('hidden');
+          pinBuffer = '';
+          updatePinDots();
+          return;
+        }
+        sessaoAtual = data[0];
+        localStorage.setItem(SESSAO_KEY, JSON.stringify(sessaoAtual));
+        pinBuffer = '';
+        await entrarNoApp();
+      } catch (e) {
+        console.error('Erro no login:', e);
+        showToast('Não foi possível entrar agora. Verifique a internet e tente de novo.', true);
+        pinBuffer = '';
+        updatePinDots();
+      }
+    }
+
+    function fazerLogout() {
+      sessaoAtual = null;
+      currentOsId = null;
+      localStorage.removeItem(SESSAO_KEY);
+      document.getElementById('osListOverlay').classList.add('hidden');
+      document.getElementById('loginOverlay').classList.remove('hidden');
+    }
+
+    async function entrarNoApp() {
+      document.getElementById('loginOverlay').classList.add('hidden');
+      document.getElementById('sessionBadgeName').textContent = sessaoAtual.nome + (sessaoAtual.papel === 'gestor' ? ' (gestor)' : '');
+      try {
+        const [materiaisRes, ativosRes] = await Promise.all([
+          sb.rpc('listar_materiais'),
+          sb.rpc('listar_ativos')
+        ]);
+        materiaisCatalogo = materiaisRes.data || [];
+        ativosCatalogo = ativosRes.data || [];
+      } catch (e) {
+        console.warn('Não foi possível carregar os catálogos:', e);
+      }
+      await mostrarListaDeOS();
+    }
+
+    async function mostrarListaDeOS() {
+      document.getElementById('osListOverlay').classList.remove('hidden');
+      document.getElementById('osListGreeting').textContent = 'Olá, ' + sessaoAtual.nome;
+      const loading = document.getElementById('osListLoading');
+      const empty = document.getElementById('osListEmpty');
+      const container = document.getElementById('osListContainer');
+      loading.classList.remove('hidden');
+      empty.classList.add('hidden');
+      container.innerHTML = '';
+      try {
+        const { data, error } = await sb.rpc('minhas_os', { p_colaborador_id: sessaoAtual.id });
+        if (error) throw error;
+        const abertas = (data || []).filter(os => os.status === 'aberta' || os.status === 'em_execucao');
+        if (abertas.length === 0) {
+          empty.classList.remove('hidden');
+        } else {
+          abertas.forEach(os => container.appendChild(criarCardOS(os)));
+        }
+      } catch (e) {
+        console.error('Erro ao buscar Ordens de Serviço:', e);
+        container.innerHTML = '<p class="text-center text-rose-500 text-sm py-6">Não foi possível carregar as Ordens de Serviço. Verifique a internet.</p>';
+      } finally {
+        loading.classList.add('hidden');
+      }
+    }
+
+    function criarCardOS(os) {
+      const div = document.createElement('div');
+      const ativo = ativosCatalogo.find(a => a.id === os.ativo_id);
+      const corStatus = os.status === 'em_execucao' ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900';
+      const textoStatus = os.status === 'em_execucao' ? 'Em execução' : 'Aberta';
+      div.className = 'w-full text-left bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:border-mcj-amber transition cursor-pointer';
+      div.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-[11px] font-extrabold px-2 py-0.5 rounded ${corStatus}">${textoStatus}</span>
+          <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(os.cliente || '')}</span>
+        </div>
+        <div class="font-bold text-sm text-mcj-navy mb-1">${escapeHtml(ativo ? ativo.nome : 'Equipamento')} — ${escapeHtml(os.local || 'Local não informado')}</div>
+        <div class="text-xs text-slate-600">${escapeHtml(os.descricao_solicitada || 'Sem descrição informada pelo gestor.')}</div>
+      `;
+      div.addEventListener('click', () => abrirOS(os));
+      return div;
+    }
+
+    async function abrirOS(os) {
+      try {
+        if (os.status === 'aberta') {
+          await sb.rpc('iniciar_os', { p_os_id: os.id, p_tecnico_id: sessaoAtual.id });
+        }
+      } catch (e) {
+        console.warn('Não foi possível marcar início da OS:', e);
+      }
+      currentOsId = os.id;
+      resetarFormularioParaNovoAtendimento();
+      const ativo = ativosCatalogo.find(a => a.id === os.ativo_id);
+      document.getElementById('requester').value = os.cliente || '';
+      document.getElementById('location').value = os.local || '';
+      document.getElementById('equipment').value = ativo ? ativo.nome : '';
+      document.getElementById('problemDescription').value = os.descricao_solicitada || '';
+      ativarModoComOS();
+      document.getElementById('osListOverlay').classList.add('hidden');
+    }
+
+    function abrirFormularioAvulso() {
+      currentOsId = null;
+      resetarFormularioParaNovoAtendimento();
+      document.getElementById('estoqueSection').classList.add('hidden');
+      document.getElementById('osListOverlay').classList.add('hidden');
+      aplicarTecnicoLogado();
+    }
+
+    function resetarFormularioParaNovoAtendimento() {
+      localStorage.removeItem(STORAGE_KEY);
+      document.querySelectorAll('input[type="text"], input[type="datetime-local"], textarea').forEach(el => el.value = '');
+      clearSignature('tech');
+      clearSignature('client');
+      initDefaultForm();
+    }
+
+    function ativarModoComOS() {
+      document.getElementById('estoqueSection').classList.remove('hidden');
+      document.getElementById('estoqueContainer').innerHTML = '';
+      updateEstoqueEmptyHint();
+      aplicarTecnicoLogado();
+    }
+
+    function aplicarTecnicoLogado() {
+      const tech = document.getElementById('technician');
+      tech.value = sessaoAtual.nome;
+      tech.readOnly = true;
+      tech.classList.add('bg-slate-100', 'cursor-not-allowed');
+      syncSignatureNames();
+    }
+
+    function voltarParaListaOS() {
+      mostrarListaDeOS();
+    }
+
+    // ==================== BAIXA DE ESTOQUE (itens do almoxarifado ligados à OS) ====================
+    function addEstoqueRow() {
+      if (materiaisCatalogo.length === 0) {
+        showToast('Nenhum material cadastrado no estoque ainda.', true);
+        return;
+      }
+      const container = document.getElementById('estoqueContainer');
+      const row = document.createElement('div');
+      row.className = 'estoque-row flex items-center gap-2';
+      const options = materiaisCatalogo.map(m => `<option value="${m.id}">${escapeHtml(m.nome)} (saldo: ${m.saldo_atual} ${escapeHtml(m.unidade)})</option>`).join('');
+      row.innerHTML = `
+        <select class="est-material flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber">${options}</select>
+        <input type="number" min="0" step="0.01" class="est-qtd w-20 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mcj-amber" placeholder="Qtd.">
+        <button type="button" onclick="this.closest('.estoque-row').remove(); updateEstoqueEmptyHint();" class="text-rose-600 hover:bg-rose-100 p-2 rounded-lg transition shrink-0">
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
+      `;
+      container.appendChild(row);
+      updateEstoqueEmptyHint();
+    }
+    function updateEstoqueEmptyHint() {
+      const container = document.getElementById('estoqueContainer');
+      const hint = document.getElementById('estoqueEmptyHint');
+      if (!container || !hint) return;
+      hint.classList.toggle('hidden', container.children.length > 0);
+    }
+    function coletarBaixaEstoque() {
+      const itens = [];
+      document.querySelectorAll('.estoque-row').forEach(row => {
+        const materialId = row.querySelector('.est-material').value;
+        const qtd = parseFloat(row.querySelector('.est-qtd').value);
+        if (materialId && qtd > 0) itens.push({ material_id: materialId, quantidade: qtd });
+      });
+      return itens;
+    }
+
+    // Chamado depois que o PDF já foi gerado/salvo com sucesso: fecha a OS
+    // (se houver uma vinculada) e desconta o estoque usado. Roda em paralelo
+    // ao fluxo existente e nunca bloqueia o PDF/compartilhamento se falhar.
+    async function fecharOsSeAplicavel() {
+      if (!currentOsId || !sessaoAtual) return;
+      try {
+        const descricao = document.getElementById('serviceDescription').value;
+        const materiais = coletarBaixaEstoque();
+        const { error } = await sb.rpc('fechar_os', {
+          p_os_id: currentOsId,
+          p_tecnico_id: sessaoAtual.id,
+          p_descricao_execucao: descricao,
+          p_materiais: materiais
+        });
+        if (error) throw error;
+        showToast('Ordem de Serviço concluída e estoque atualizado.');
+        currentOsId = null;
+      } catch (e) {
+        console.error('Erro ao fechar a OS no banco central:', e);
+        showToast('Atenção: o PDF foi gerado, mas não consegui atualizar a Ordem de Serviço no sistema. Avise o gestor.', true);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const salva = localStorage.getItem(SESSAO_KEY);
+      if (salva) {
+        try {
+          sessaoAtual = JSON.parse(salva);
+          entrarNoApp();
+        } catch (e) {
+          localStorage.removeItem(SESSAO_KEY);
+        }
+      }
+    });
+
     // Chave de armazenamento local (v2: estrutura de campos simplificada em 01/12)
     const STORAGE_KEY = 'mcj_maintenance_report_v2';
 
@@ -2479,6 +2824,8 @@
         document.getElementById('pdfReadyBadge').innerHTML = `<i class="fa-solid fa-circle-check"></i> PDF Pronto (${generatedPdfFileName})`;
         // Salva automaticamente uma cópia no Drive (Base de Dados > PDFs Gerados).
         salvarPdfNoDrive(generatedPdfBlob);
+        // Fecha a Ordem de Serviço vinculada (se houver) e desconta o estoque usado.
+        fecharOsSeAplicavel();
       } catch (e) {
         console.warn('Falha ao pré-gerar blob:', e);
       }
