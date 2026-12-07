@@ -28,6 +28,40 @@
   .pin-key:active{background:rgba(247,181,25,.35);}
   .card{background:#fff;border:1px solid #CBD5E1;border-radius:1rem;padding:1rem;}
 
+  /* ---------- Painel de Controle: filtros discretos + gráficos em destaque ---------- */
+  .pc-filterbar{background:#fff;border:1px solid #CBD5E1;border-radius:.85rem;padding:.6rem .75rem;}
+  .pc-filter{display:flex;flex-direction:column;gap:.15rem;flex:1 1 7.5rem;min-width:7rem;}
+  .pc-filter.pc-filter-busca{flex:2 1 12rem;}
+  .pc-filter label{font-size:.6rem;font-weight:800;color:#94A3B8;text-transform:uppercase;letter-spacing:.03em;margin-bottom:0;}
+  .pc-filter select,.pc-filter input{padding:.4rem .55rem;font-size:.72rem;border-radius:.5rem;}
+  .pc-filter-clear{align-self:center;color:#94A3B8;border:1px solid #CBD5E1;border-radius:.5rem;padding:.45rem .65rem;font-size:.8rem;background:#fff;}
+  .pc-filter-clear:hover{color:#C0392B;border-color:#C0392B;background:#FEF2F2;}
+  .pc-chart-card{background:#fff;border:1px solid #CBD5E1;border-radius:1rem;padding:1.1rem 1.1rem 1.25rem;border-top:3px solid #F7B519;min-height:13rem;}
+  .pc-slice{cursor:pointer;transition:stroke-width .15s,opacity .15s;}
+  .pc-slice:hover{opacity:.85;}
+  .pc-legend-item{display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:#475569;cursor:pointer;border-radius:.4rem;padding:.15rem .3rem;margin:0 -.3rem;}
+  .pc-legend-item:hover{background:#F4F6F9;}
+  .pc-legend-item.ativo{font-weight:800;color:#1B253B;background:rgba(247,181,25,.12);}
+  .pc-bar-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.65rem;cursor:pointer;border-radius:.5rem;padding:.2rem .3rem;margin-left:-.3rem;margin-right:-.3rem;transition:background .15s;}
+  .pc-bar-row:hover{background:#F4F6F9;}
+
+  /* ---------- Orçamentos ---------- */
+  #orcItensTabela input{padding:.35rem .5rem;font-size:.72rem;}
+  #orcItensTabela td{padding:.2rem 0;}
+  .orc-status-badge{font-size:.62rem;font-weight:800;padding:.15rem .5rem;border-radius:.4rem;text-transform:uppercase;letter-spacing:.02em;}
+  .orc-status-pendente{background:#FEF3C7;color:#92400E;}
+  .orc-status-aprovado{background:#D1FAE5;color:#065F46;}
+  .orc-status-reprovado{background:#FEE2E2;color:#991B1B;}
+  .orc-status-cancelado{background:#E2E8F0;color:#334155;}
+
+  /* ---------- Impressão do orçamento (PDF via diálogo de impressão do navegador) ---------- */
+  #orcamentoPrintArea{display:none;}
+  @media print{
+    body *{visibility:hidden;}
+    #orcamentoPrintArea, #orcamentoPrintArea *{visibility:visible;}
+    #orcamentoPrintArea{display:block;position:absolute;top:0;left:0;width:100%;padding:24px;}
+  }
+
   /* ---------- Sidebar (modelo Manusis) ---------- */
   .sidebar{border-right:1px solid rgba(255,255,255,.06);}
   .nav-cat{border-bottom:1px solid rgba(255,255,255,.04);}
@@ -131,8 +165,8 @@
 
       <main class="flex-1 min-w-0 px-4 py-5"><div class="max-w-5xl mx-auto space-y-5">
 
-      <!-- ABA: ORDENS DE SERVIÇO -->
-      <section id="tab-os" class="space-y-4">
+      <!-- ABA: NOVA OS -->
+      <section id="tab-os-nova" class="hidden space-y-4">
         <div class="card">
           <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-plus text-mcj-amber"></i> Abrir nova OS</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -151,6 +185,10 @@
           </div>
           <button class="btn-amber mt-3" onclick="abrirNovaOS()"><i class="fa-solid fa-paper-plane"></i> Abrir e atribuir</button>
         </div>
+      </section>
+
+      <!-- ABA: ORDENS DE SERVIÇO -->
+      <section id="tab-os" class="hidden space-y-4">
 
         <div class="card">
           <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-filter text-mcj-amber"></i> Filtros</h2>
@@ -211,34 +249,43 @@
           <p class="text-[11px] text-slate-400 mt-2" id="materialDica">Dica: use o botão <i class="fa-solid fa-pen"></i> na lista abaixo para corrigir o saldo ou renomear um material já cadastrado.</p>
         </div>
         <div id="materiaisLista" class="space-y-2"></div>
+      </section>
 
-        <!-- Movimentações de estoque (entrada/saída), com data e cliente -->
+      <!-- ABA: ENTRADA DE MATERIAIS -->
+      <section id="tab-materiais-entrada" class="hidden space-y-4">
         <div class="card">
-          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-right-left text-mcj-amber"></i> Registrar movimentação</h2>
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-dolly text-mcj-amber"></i> Registrar entrada</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label>Item (material)</label><select id="movMaterial"></select></div>
-            <div><label>Tipo</label>
-              <select id="movTipo">
-                <option value="entrada">Entrada (chegou estoque)</option>
-                <option value="saida">Saída (saiu estoque)</option>
-              </select>
-            </div>
             <div><label>Quantidade</label><input type="number" min="0" step="0.01" id="movQuantidade" placeholder="Quantidade"></div>
             <div><label>Data</label><input type="date" id="movData"></div>
-            <div><label>Cliente (se for saída)</label><input type="text" id="movCliente" placeholder="Nome do cliente"></div>
-            <div><label>Observação</label><input type="text" id="movObservacao" placeholder="Opcional"></div>
+            <div><label>Observação</label><input type="text" id="movObservacao" placeholder="Ex: nota fiscal, fornecedor..."></div>
           </div>
-          <button class="btn-amber mt-3" onclick="registrarMovimento()"><i class="fa-solid fa-floppy-disk"></i> Registrar</button>
+          <button class="btn-amber mt-3" onclick="registrarMovimento()"><i class="fa-solid fa-floppy-disk"></i> Registrar entrada</button>
         </div>
 
         <div class="card">
-          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-mcj-amber"></i> Histórico de movimentações</h2>
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-mcj-amber"></i> Histórico de entradas</h2>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-            <input type="text" id="movBusca" placeholder="Buscar por item ou cliente..." oninput="renderMovimentos()">
+            <input type="text" id="movBusca" placeholder="Buscar por item ou observação..." oninput="renderMovimentos()">
             <input type="date" id="movDataDe" onchange="renderMovimentos()">
             <input type="date" id="movDataAte" onchange="renderMovimentos()">
           </div>
           <div id="movimentosLista" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ABA: SAÍDA DE MATERIAIS -->
+      <section id="tab-materiais-saida" class="hidden space-y-4">
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-truck-ramp-box text-mcj-amber"></i> Saídas (consumo informado pelos técnicos nas OS)</h2>
+          <p class="text-[11px] text-slate-400 mb-3">Esta lista é atualizada automaticamente conforme os técnicos informam os materiais usados ao concluir uma Ordem de Serviço.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+            <input type="text" id="saidaBusca" placeholder="Buscar por material, cliente ou local..." oninput="renderSaidasMateriais()">
+            <input type="date" id="saidaDataDe" onchange="renderSaidasMateriais()">
+            <input type="date" id="saidaDataAte" onchange="renderSaidasMateriais()">
+          </div>
+          <div id="saidasMateriaisLista" class="space-y-2"></div>
         </div>
       </section>
 
@@ -260,6 +307,23 @@
           </div>
         </div>
         <div id="colaboradoresLista" class="space-y-2 text-xs text-slate-500">Carregando...</div>
+      </section>
+
+      <!-- ABA: FORNECEDORES -->
+      <section id="tab-fornecedores" class="hidden space-y-4">
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2" id="fornecedorFormTitulo"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar fornecedor</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="text" id="novoFornNome" placeholder="Nome do fornecedor">
+            <input type="text" id="novoFornContato" placeholder="Telefone / e-mail">
+            <input type="text" id="novoFornObs" placeholder="Observação (opcional)">
+          </div>
+          <div class="flex items-center gap-2 mt-3">
+            <button class="btn-amber" onclick="criarFornecedor()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+            <button class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2 hidden" id="fornecedorCancelarBtn" onclick="cancelarEdicaoFornecedor()">Cancelar edição</button>
+          </div>
+        </div>
+        <div id="fornecedoresLista" class="space-y-2"></div>
       </section>
 
       <!-- ABA: RELATÓRIOS -->
@@ -302,26 +366,23 @@
 
       <!-- ABA: PAINEL DE CONTROLE (KPIs + gráficos, com filtros) -->
       <section id="tab-painel" class="hidden space-y-4">
-        <div class="card">
-          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-chart-pie text-mcj-amber"></i> Filtros</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div><label>Tipo</label><select id="pcFiltroTipo" onchange="renderPainel()"><option value="">Todos os Tipos</option></select></div>
-            <div><label>Status</label>
-              <select id="pcFiltroStatus" onchange="renderPainel()">
-                <option value="">Todos os Status</option>
-                <option value="aberta">Aberta</option>
-                <option value="em_execucao">Em execução</option>
-                <option value="concluida">Concluída</option>
-                <option value="cancelada">Cancelada</option>
-              </select>
-            </div>
-            <div><label>Técnico</label><select id="pcFiltroTecnico" onchange="renderPainel()"><option value="">Todos os Técnicos</option></select></div>
-            <div><label>Local/Área</label><select id="pcFiltroLocal" onchange="renderPainel()"><option value="">Todos os Locais</option></select></div>
-            <div><label>Data de abertura — de</label><input type="date" id="pcFiltroDataDe" onchange="renderPainel()"></div>
-            <div><label>Data de abertura — até</label><input type="date" id="pcFiltroDataAte" onchange="renderPainel()"></div>
+        <div class="pc-filterbar flex flex-wrap items-end gap-2">
+          <div class="pc-filter"><label>Tipo</label><select id="pcFiltroTipo" onchange="renderPainel()"><option value="">Todos</option></select></div>
+          <div class="pc-filter"><label>Status</label>
+            <select id="pcFiltroStatus" onchange="renderPainel()">
+              <option value="">Todos</option>
+              <option value="aberta">Aberta</option>
+              <option value="em_execucao">Em execução</option>
+              <option value="concluida">Concluída</option>
+              <option value="cancelada">Cancelada</option>
+            </select>
           </div>
-          <input type="text" id="pcFiltroBusca" placeholder="Busca rápida: RM, equipamento, cliente..." oninput="renderPainel()" class="mt-3">
-          <button type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2 mt-1" onclick="limparFiltrosPainel()">Limpar filtros</button>
+          <div class="pc-filter"><label>Técnico</label><select id="pcFiltroTecnico" onchange="renderPainel()"><option value="">Todos</option></select></div>
+          <div class="pc-filter"><label>Local/Área</label><select id="pcFiltroLocal" onchange="renderPainel()"><option value="">Todos</option></select></div>
+          <div class="pc-filter"><label>Abertura de</label><input type="date" id="pcFiltroDataDe" onchange="renderPainel()"></div>
+          <div class="pc-filter"><label>Abertura até</label><input type="date" id="pcFiltroDataAte" onchange="renderPainel()"></div>
+          <div class="pc-filter pc-filter-busca"><label>Busca</label><input type="text" id="pcFiltroBusca" placeholder="RM, equipamento, cliente..." oninput="renderPainel()"></div>
+          <button type="button" title="Limpar filtros" class="pc-filter-clear" onclick="limparFiltrosPainel()"><i class="fa-solid fa-filter-circle-xmark"></i></button>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -352,29 +413,100 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="card">
-            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-2">Tipo de Manutenção</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="pc-chart-card">
+            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-wrench text-mcj-amber"></i> Tipo de Manutenção</h3>
             <div id="pcChartTipo"></div>
           </div>
-          <div class="card">
-            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-2">Status das Ordens</h3>
+          <div class="pc-chart-card">
+            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-circle-check text-mcj-amber"></i> Status das Ordens</h3>
             <div id="pcChartStatus"></div>
           </div>
-          <div class="card">
-            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-2">Apontamentos por Técnico</h3>
+          <div class="pc-chart-card">
+            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-user-gear text-mcj-amber"></i> Apontamentos por Técnico</h3>
             <div id="pcChartTecnico"></div>
           </div>
-          <div class="card">
-            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-2">Volume por Local/Área</h3>
+          <div class="pc-chart-card">
+            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-map-location-dot text-mcj-amber"></i> Volume por Local/Área</h3>
             <div id="pcChartLocal"></div>
           </div>
+        </div>
+        <p class="text-[11px] text-slate-400 text-center">Dica: clique em uma fatia ou barra para filtrar o painel por ela (clique de novo para remover o filtro).</p>
+      </section>
+
+      <!-- ABA: ORÇAMENTOS -->
+      <section id="tab-orcamentos" class="hidden space-y-4">
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2" id="orcFormTitulo"><i class="fa-solid fa-plus text-mcj-amber"></i> Novo orçamento</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <div><label>Cliente</label><input type="text" id="orcCliente" placeholder="Nome do cliente"></div>
+            <div><label>Local / Observação geral</label><input type="text" id="orcLocal" placeholder="Opcional"></div>
+          </div>
+
+          <label class="mb-1">Itens do orçamento</label>
+          <div class="overflow-x-auto -mx-1 px-1">
+            <table class="w-full text-xs border-collapse" id="orcItensTabela">
+              <thead>
+                <tr class="text-left text-[10px] text-slate-400 uppercase">
+                  <th class="pb-1 pr-2">Descrição</th>
+                  <th class="pb-1 px-2 w-24">Qtd.</th>
+                  <th class="pb-1 px-2 w-32">Valor unit. (R$)</th>
+                  <th class="pb-1 pl-2 w-32 text-right">Subtotal (R$)</th>
+                  <th class="pb-1 w-8"></th>
+                </tr>
+              </thead>
+              <tbody id="orcItensBody"></tbody>
+            </table>
+          </div>
+          <button type="button" class="text-xs font-semibold text-mcj-navy hover:text-mcj-amberDark mt-1" onclick="adicionarItemOrcamento()"><i class="fa-solid fa-circle-plus"></i> Adicionar item</button>
+
+          <div class="flex items-center justify-end gap-2 mt-3 pt-3 border-t border-slate-200">
+            <span class="text-xs font-bold text-slate-500 uppercase">Total do orçamento</span>
+            <span class="text-xl font-extrabold text-mcj-navy" id="orcTotalExibido">R$ 0,00</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            <div><label>Status</label>
+              <select id="orcStatus" onchange="onStatusOrcamentoChange()">
+                <option value="pendente">Pendente</option>
+                <option value="aprovado">Aprovado</option>
+                <option value="reprovado">Reprovado</option>
+                <option value="cancelado">Cancelado</option>
+              </select>
+            </div>
+            <div id="orcJustificativaWrap" class="hidden"><label>Justificativa (opcional)</label><input type="text" id="orcJustificativa" placeholder="Motivo da reprovação/cancelamento"></div>
+          </div>
+
+          <div class="flex items-center gap-2 mt-3 flex-wrap">
+            <button class="btn-amber" onclick="salvarOrcamento()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+            <button type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2" onclick="gerarPdfOrcamento()"><i class="fa-solid fa-print"></i> Gerar PDF / Imprimir</button>
+            <button type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-800 px-3 py-2 hidden" id="orcExcluirBtn" onclick="excluirOrcamento()"><i class="fa-solid fa-trash-can"></i> Excluir</button>
+            <button type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2 hidden" id="orcCancelarBtn" onclick="cancelarEdicaoOrcamento()">Cancelar edição</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-file-invoice-dollar text-mcj-amber"></i> Orçamentos</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <input type="text" id="orcBusca" placeholder="Buscar por cliente..." oninput="renderOrcamentos()">
+            <select id="orcFiltroStatus" onchange="renderOrcamentos()">
+              <option value="">Todos os status</option>
+              <option value="pendente">Pendente</option>
+              <option value="aprovado">Aprovado</option>
+              <option value="reprovado">Reprovado</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+          </div>
+          <div id="orcamentosLista" class="space-y-2"></div>
         </div>
       </section>
 
       </div></main>
     </div>
   </div>
+
+  <!-- ÁREA DE IMPRESSÃO DO ORÇAMENTO (só aparece no modo de impressão/PDF) -->
+  <div id="orcamentoPrintArea"></div>
 
   <!-- MODAL: ABRIR / EDITAR / EXCLUIR UMA ORDEM DE SERVIÇO -->
   <div id="osModalOverlay" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-start justify-center p-3 overflow-y-auto">
@@ -538,13 +670,16 @@
     document.getElementById('gestorNome').textContent = sessaoAtual.nome;
     renderSidebar();
     mudarAba('os');
-    await Promise.all([carregarAtivos(), carregarTecnicos(), carregarOS(), carregarMateriais(), carregarColaboradores(), carregarMovimentos()]);
+    renderItensOrcamento();
+    onStatusOrcamentoChange();
+    await Promise.all([carregarAtivos(), carregarTecnicos(), carregarOS(), carregarMateriais(), carregarColaboradores(), carregarMovimentos(), carregarSaidasMateriais(), carregarFornecedores(), carregarOrcamentos()]);
     // Reexecuta para garantir nomes corretos de colaborador nos filtros/cards
     // da aba OS, mesmo se carregarOS() tiver terminado antes de carregarColaboradores().
     preencherFiltrosOS();
     renderOS();
     renderRelatorios();
     renderHistorico();
+    renderSaidasMateriais();
     preencherFiltrosPainel();
     renderPainel();
   }
@@ -553,17 +688,22 @@
   const NAV_MENU = [
     { tab: 'painel', label: 'Painel de Controle', icon: 'fa-chart-pie' },
     { key: 'os-cat', label: 'Ordens de Serviço', icon: 'fa-clipboard-list', items: [
+        { tab: 'os-nova', label: 'Nova OS' },
         { tab: 'os', label: 'Ordens de Serviço' },
         { tab: 'relatorios', label: 'Relatórios' },
         { tab: 'historico', label: 'Histórico de Manutenção' },
       ] },
     { key: 'materiais-cat', label: 'Materiais', icon: 'fa-boxes-stacked', items: [
-        { tab: 'materiais', label: 'Estoque e Movimentação' },
+        { tab: 'materiais', label: 'Estoque' },
+        { tab: 'materiais-entrada', label: 'Entrada de Materiais' },
+        { tab: 'materiais-saida', label: 'Saída de Materiais' },
       ] },
     { key: 'cadastros-cat', label: 'Cadastros', icon: 'fa-users-gear', items: [
         { tab: 'ativos', label: 'Ativos' },
         { tab: 'colaboradores', label: 'Colaboradores' },
+        { tab: 'fornecedores', label: 'Fornecedores' },
       ] },
+    { tab: 'orcamentos', label: 'Orçamentos', icon: 'fa-file-invoice-dollar' },
   ];
   const navCategoriasAbertas = new Set();
 
@@ -822,12 +962,13 @@
     const busca = (document.getElementById('movBusca')?.value || '').trim().toLowerCase();
     const de = document.getElementById('movDataDe')?.value || '';
     const ate = document.getElementById('movDataAte')?.value || '';
-    const cores = { entrada: 'bg-emerald-100 text-emerald-900', saida: 'bg-rose-100 text-rose-900' };
-    const nomes = { entrada: 'Entrada', saida: 'Saída' };
 
+    // Esta lista (aba "Entrada de Materiais") mostra só as entradas; saídas
+    // aparecem na aba dedicada "Saída de Materiais", vindas das OS dos técnicos.
     const filtrados = movimentosCache.filter(m => {
+      if (m.tipo !== 'entrada') return false;
       if (busca) {
-        const alvo = `${m.material_nome} ${m.cliente || ''} ${m.observacao || ''}`.toLowerCase();
+        const alvo = `${m.material_nome} ${m.observacao || ''}`.toLowerCase();
         if (!alvo.includes(busca)) return false;
       }
       if (de && m.data < de) return false;
@@ -839,44 +980,96 @@
       <div class="card flex items-center justify-between gap-2">
         <div>
           <div class="flex items-center gap-2 mb-1">
-            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded ${cores[m.tipo] || ''}">${nomes[m.tipo] || m.tipo}</span>
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">Entrada</span>
             <span class="text-[11px] text-slate-400">${new Date(m.data + 'T00:00:00').toLocaleDateString('pt-BR')}</span>
           </div>
           <div class="font-bold text-sm text-mcj-navy">${escapeHtml(m.material_nome)} — ${m.quantidade} ${escapeHtml(m.unidade)}</div>
-          ${m.cliente ? `<div class="text-xs text-slate-500">Cliente: ${escapeHtml(m.cliente)}</div>` : ''}
           ${m.observacao ? `<div class="text-xs text-slate-500">${escapeHtml(m.observacao)}</div>` : ''}
         </div>
-      </div>`).join('') || '<p class="text-xs text-slate-400">Nenhuma movimentação encontrada.</p>';
+      </div>`).join('') || '<p class="text-xs text-slate-400">Nenhuma entrada encontrada.</p>';
   }
 
   async function registrarMovimento() {
     const materialId = document.getElementById('movMaterial').value;
-    const tipo = document.getElementById('movTipo').value;
     const quantidade = parseFloat(document.getElementById('movQuantidade').value);
     const data = document.getElementById('movData').value || new Date().toISOString().slice(0, 10);
-    const cliente = document.getElementById('movCliente').value.trim();
     const observacao = document.getElementById('movObservacao').value.trim();
 
-    if (!materialId) { toast('Cadastre ao menos um material antes de registrar movimentações.'); return; }
+    if (!materialId) { toast('Cadastre ao menos um material antes de registrar entradas.'); return; }
     if (!quantidade || quantidade <= 0) { toast('Informe uma quantidade maior que zero.'); return; }
 
     const { error } = await sb.rpc('registrar_movimento_estoque', {
       p_gestor_id: sessaoAtual.id,
       p_material_id: materialId,
-      p_tipo: tipo,
+      p_tipo: 'entrada',
       p_quantidade: quantidade,
       p_data: data,
-      p_cliente: cliente,
+      p_cliente: '',
       p_observacao: observacao
     });
     if (error) { toast('Erro ao registrar: ' + error.message, true); return; }
 
     document.getElementById('movQuantidade').value = '';
-    document.getElementById('movCliente').value = '';
     document.getElementById('movObservacao').value = '';
-    toast('Movimentação registrada com sucesso.');
+    toast('Entrada registrada com sucesso.');
     carregarMateriais();
     carregarMovimentos();
+  }
+
+  // ---------- SAÍDAS DE MATERIAIS (automáticas, a partir das OS concluídas) ----------
+  let saidasMateriaisCache = [];
+
+  async function carregarSaidasMateriais() {
+    const { data, error } = await sb.rpc('saidas_materiais_gestor', { p_gestor_id: sessaoAtual.id });
+    if (error) { console.error(error); return; }
+    saidasMateriaisCache = data || [];
+    renderSaidasMateriais();
+  }
+
+  // Tenta achar a quantidade dentro do jsonb "detalhes" sem depender de um
+  // nome de coluna específico (schema de os_materiais não foi criado nesta
+  // sessão, então lemos o que existir sob alguns nomes prováveis).
+  function quantidadeSaida(detalhes) {
+    if (!detalhes) return null;
+    const chaves = ['quantidade', 'qtd', 'quantity', 'qtde'];
+    for (const k of chaves) {
+      if (detalhes[k] !== undefined && detalhes[k] !== null) return detalhes[k];
+    }
+    return null;
+  }
+
+  function renderSaidasMateriais() {
+    const busca = (document.getElementById('saidaBusca')?.value || '').trim().toLowerCase();
+    const de = document.getElementById('saidaDataDe')?.value || '';
+    const ate = document.getElementById('saidaDataAte')?.value || '';
+
+    const filtrados = saidasMateriaisCache.filter(s => {
+      const dataRef = (s.data_fechamento || s.data_abertura || '').slice(0, 10);
+      if (busca) {
+        const alvo = `${s.material_nome} ${s.cliente || ''} ${s.local || ''} ${nomeTecnicoOS(s)}`.toLowerCase();
+        if (!alvo.includes(busca)) return false;
+      }
+      if (de && dataRef && dataRef < de) return false;
+      if (ate && dataRef && dataRef > ate) return false;
+      return true;
+    });
+
+    document.getElementById('saidasMateriaisLista').innerHTML = filtrados.map(s => {
+      const qtd = quantidadeSaida(s.detalhes);
+      const dataRef = s.data_fechamento || s.data_abertura;
+      return `
+      <div class="card flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-rose-100 text-rose-900">Saída</span>
+            <span class="text-[11px] text-slate-400">${dataRef ? new Date(dataRef).toLocaleDateString('pt-BR') : '-'}</span>
+          </div>
+          <div class="font-bold text-sm text-mcj-navy">${escapeHtml(s.material_nome)}${qtd !== null ? ` — ${qtd} ${escapeHtml(s.material_unidade || '')}` : ''}</div>
+          <div class="text-xs text-slate-500">${escapeHtml(s.cliente || '')}${s.cliente && s.local ? ' · ' : ''}${escapeHtml(s.local || '')}</div>
+          ${nomeTecnicoOS(s) ? `<div class="text-xs text-slate-500">Técnico: ${escapeHtml(nomeTecnicoOS(s))}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('') || '<p class="text-xs text-slate-400">Nenhuma saída encontrada.</p>';
   }
 
   // ---------- COLABORADORES ----------
@@ -967,6 +1160,304 @@
     carregarColaboradores();
   }
 
+  // ---------- FORNECEDORES ----------
+  let editandoFornecedorId = null;
+  let fornecedoresCache = [];
+
+  async function carregarFornecedores() {
+    const { data, error } = await sb.rpc('listar_fornecedores');
+    if (error) { console.error(error); return; }
+    fornecedoresCache = data || [];
+    document.getElementById('fornecedoresLista').innerHTML = fornecedoresCache.map(f => `
+      <div class="card flex items-center justify-between gap-2">
+        <div>
+          <div class="font-bold text-sm text-mcj-navy">${escapeHtml(f.nome)}</div>
+          <div class="text-xs text-slate-500">${escapeHtml(f.contato || '')}</div>
+          ${f.observacao ? `<div class="text-[11px] text-slate-400">${escapeHtml(f.observacao)}</div>` : ''}
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button title="Editar" onclick="editarFornecedor('${f.id}')" class="text-sky-700 hover:bg-sky-100 p-2 rounded-lg"><i class="fa-solid fa-pen"></i></button>
+          <button title="Excluir" onclick="excluirFornecedor('${f.id}')" class="text-rose-700 hover:bg-rose-100 p-2 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+      </div>`).join('') || '<p class="text-xs text-slate-400">Nenhum fornecedor cadastrado ainda.</p>';
+  }
+
+  function editarFornecedor(id) {
+    const f = fornecedoresCache.find(x => x.id === id);
+    if (!f) return;
+    editandoFornecedorId = id;
+    document.getElementById('novoFornNome').value = f.nome || '';
+    document.getElementById('novoFornContato').value = f.contato || '';
+    document.getElementById('novoFornObs').value = f.observacao || '';
+    document.getElementById('fornecedorFormTitulo').innerHTML = '<i class="fa-solid fa-pen text-mcj-amber"></i> Editar fornecedor';
+    document.getElementById('fornecedorCancelarBtn').classList.remove('hidden');
+    document.getElementById('novoFornNome').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function cancelarEdicaoFornecedor() {
+    editandoFornecedorId = null;
+    document.getElementById('novoFornNome').value = '';
+    document.getElementById('novoFornContato').value = '';
+    document.getElementById('novoFornObs').value = '';
+    document.getElementById('fornecedorFormTitulo').innerHTML = '<i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar fornecedor';
+    document.getElementById('fornecedorCancelarBtn').classList.add('hidden');
+  }
+
+  async function criarFornecedor() {
+    const nome = document.getElementById('novoFornNome').value.trim();
+    if (!nome) { toast('Informe o nome do fornecedor.'); return; }
+    const contato = document.getElementById('novoFornContato').value.trim();
+    const observacao = document.getElementById('novoFornObs').value.trim();
+
+    if (editandoFornecedorId) {
+      const { error } = await sb.rpc('editar_fornecedor', { p_gestor_id: sessaoAtual.id, p_fornecedor_id: editandoFornecedorId, p_nome: nome, p_contato: contato, p_observacao: observacao });
+      if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+      toast('Fornecedor atualizado com sucesso.');
+      cancelarEdicaoFornecedor();
+    } else {
+      const { error } = await sb.rpc('criar_fornecedor', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_contato: contato, p_observacao: observacao });
+      if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+      document.getElementById('novoFornNome').value = '';
+      document.getElementById('novoFornContato').value = '';
+      document.getElementById('novoFornObs').value = '';
+      toast('Fornecedor cadastrado com sucesso.');
+    }
+    carregarFornecedores();
+  }
+
+  async function excluirFornecedor(id) {
+    const f = fornecedoresCache.find(x => x.id === id);
+    if (!confirm(`Tem certeza que quer excluir o fornecedor "${f ? f.nome : ''}"?`)) return;
+    const { error } = await sb.rpc('excluir_fornecedor', { p_gestor_id: sessaoAtual.id, p_fornecedor_id: id });
+    if (error) { toast('Não foi possível excluir: ' + error.message, true); return; }
+    if (editandoFornecedorId === id) cancelarEdicaoFornecedor();
+    carregarFornecedores();
+  }
+
+  // ---------- ORÇAMENTOS ----------
+  let orcamentosCache = [];
+  let editandoOrcamentoId = null;
+  let orcItensAtual = [{ descricao: '', quantidade: 1, valor_unitario: 0 }];
+  const ORC_NOMES_STATUS = { pendente: 'Pendente', aprovado: 'Aprovado', reprovado: 'Reprovado', cancelado: 'Cancelado' };
+
+  function novoItemOrcamentoVazio() { return { descricao: '', quantidade: 1, valor_unitario: 0 }; }
+
+  function formatarMoeda(v) {
+    return 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function calcularTotalOrcamento() {
+    return orcItensAtual.reduce((s, it) => s + (Number(it.quantidade) || 0) * (Number(it.valor_unitario) || 0), 0);
+  }
+
+  function atualizarTotalOrcamentoExibido() {
+    const el = document.getElementById('orcTotalExibido');
+    if (el) el.textContent = formatarMoeda(calcularTotalOrcamento());
+  }
+
+  function renderItensOrcamento() {
+    const tbody = document.getElementById('orcItensBody');
+    if (!tbody) return;
+    tbody.innerHTML = orcItensAtual.map((it, idx) => `
+      <tr>
+        <td class="pr-2"><input type="text" value="${escapeHtml(it.descricao || '')}" placeholder="Descrição do item/serviço" oninput="onAlterarItemOrcamento(${idx},'descricao',this.value)"></td>
+        <td class="px-2"><input type="number" min="0" step="0.01" value="${it.quantidade ?? 1}" oninput="onAlterarItemOrcamento(${idx},'quantidade',this.value)"></td>
+        <td class="px-2"><input type="number" min="0" step="0.01" value="${it.valor_unitario ?? 0}" oninput="onAlterarItemOrcamento(${idx},'valor_unitario',this.value)"></td>
+        <td class="pl-2 text-right font-bold text-mcj-navy" id="orcSub-${idx}">${formatarMoeda((it.quantidade || 0) * (it.valor_unitario || 0))}</td>
+        <td class="text-center"><button type="button" title="Remover item" onclick="removerItemOrcamento(${idx})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-xmark"></i></button></td>
+      </tr>`).join('');
+    atualizarTotalOrcamentoExibido();
+  }
+
+  function adicionarItemOrcamento() {
+    orcItensAtual.push(novoItemOrcamentoVazio());
+    renderItensOrcamento();
+  }
+
+  function removerItemOrcamento(idx) {
+    orcItensAtual.splice(idx, 1);
+    if (!orcItensAtual.length) orcItensAtual.push(novoItemOrcamentoVazio());
+    renderItensOrcamento();
+  }
+
+  // Atualiza só a célula do item alterado (sem redesenhar a tabela toda), pra
+  // não perder o foco/cursor enquanto o gestor digita.
+  function onAlterarItemOrcamento(idx, campo, valor) {
+    if (!orcItensAtual[idx]) return;
+    orcItensAtual[idx][campo] = campo === 'descricao' ? valor : (parseFloat(valor) || 0);
+    if (campo !== 'descricao') {
+      const subEl = document.getElementById('orcSub-' + idx);
+      if (subEl) subEl.textContent = formatarMoeda((orcItensAtual[idx].quantidade || 0) * (orcItensAtual[idx].valor_unitario || 0));
+    }
+    atualizarTotalOrcamentoExibido();
+  }
+
+  function onStatusOrcamentoChange() {
+    const st = document.getElementById('orcStatus').value;
+    document.getElementById('orcJustificativaWrap').classList.toggle('hidden', !(st === 'reprovado' || st === 'cancelado'));
+  }
+
+  function cancelarEdicaoOrcamento() {
+    editandoOrcamentoId = null;
+    document.getElementById('orcCliente').value = '';
+    document.getElementById('orcLocal').value = '';
+    orcItensAtual = [novoItemOrcamentoVazio()];
+    renderItensOrcamento();
+    document.getElementById('orcStatus').value = 'pendente';
+    document.getElementById('orcJustificativa').value = '';
+    onStatusOrcamentoChange();
+    document.getElementById('orcFormTitulo').innerHTML = '<i class="fa-solid fa-plus text-mcj-amber"></i> Novo orçamento';
+    document.getElementById('orcCancelarBtn').classList.add('hidden');
+    document.getElementById('orcExcluirBtn').classList.add('hidden');
+  }
+
+  function editarOrcamento(id) {
+    const o = orcamentosCache.find(x => x.id === id);
+    if (!o) return;
+    editandoOrcamentoId = id;
+    document.getElementById('orcCliente').value = o.cliente || '';
+    document.getElementById('orcLocal').value = o.local || '';
+    orcItensAtual = Array.isArray(o.itens) && o.itens.length
+      ? o.itens.map(it => ({ descricao: it.descricao || '', quantidade: Number(it.quantidade) || 0, valor_unitario: Number(it.valor_unitario) || 0 }))
+      : [novoItemOrcamentoVazio()];
+    renderItensOrcamento();
+    document.getElementById('orcStatus').value = o.status || 'pendente';
+    document.getElementById('orcJustificativa').value = o.justificativa || '';
+    onStatusOrcamentoChange();
+    document.getElementById('orcFormTitulo').innerHTML = '<i class="fa-solid fa-pen text-mcj-amber"></i> Editar orçamento';
+    document.getElementById('orcCancelarBtn').classList.remove('hidden');
+    document.getElementById('orcExcluirBtn').classList.remove('hidden');
+    document.getElementById('orcCliente').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  async function carregarOrcamentos() {
+    const { data, error } = await sb.rpc('listar_orcamentos_gestor', { p_gestor_id: sessaoAtual.id });
+    if (error) { console.error(error); return; }
+    orcamentosCache = data || [];
+    renderOrcamentos();
+  }
+
+  function renderOrcamentos() {
+    const busca = (document.getElementById('orcBusca')?.value || '').trim().toLowerCase();
+    const fStatus = document.getElementById('orcFiltroStatus')?.value || '';
+
+    const filtrados = orcamentosCache.filter(o => {
+      if (fStatus && o.status !== fStatus) return false;
+      if (busca && !(o.cliente || '').toLowerCase().includes(busca)) return false;
+      return true;
+    });
+
+    document.getElementById('orcamentosLista').innerHTML = filtrados.map(o => `
+      <div class="card flex items-center justify-between gap-2 cursor-pointer hover:border-mcj-amber" onclick="editarOrcamento('${o.id}')">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 mb-1 flex-wrap">
+            <span class="orc-status-badge orc-status-${o.status}">${ORC_NOMES_STATUS[o.status] || o.status}</span>
+            <span class="text-[11px] text-slate-400">${o.criado_em ? new Date(o.criado_em).toLocaleDateString('pt-BR') : ''}</span>
+          </div>
+          <div class="font-bold text-sm text-mcj-navy truncate">${escapeHtml(o.cliente)}</div>
+          ${o.local ? `<div class="text-xs text-slate-500 truncate">${escapeHtml(o.local)}</div>` : ''}
+        </div>
+        <div class="text-right shrink-0">
+          <div class="font-extrabold text-mcj-navy">${formatarMoeda(o.valor_total)}</div>
+        </div>
+      </div>`).join('') || '<p class="text-xs text-slate-400">Nenhum orçamento encontrado.</p>';
+  }
+
+  async function salvarOrcamento() {
+    const cliente = document.getElementById('orcCliente').value.trim();
+    const local = document.getElementById('orcLocal').value.trim();
+    const status = document.getElementById('orcStatus').value;
+    const justificativa = document.getElementById('orcJustificativa').value.trim();
+    const itens = orcItensAtual.filter(it => (it.descricao || '').trim() || (it.quantidade || 0) > 0 || (it.valor_unitario || 0) > 0);
+
+    if (!cliente) { toast('Informe o cliente.'); return; }
+    if (!itens.length) { toast('Adicione ao menos um item ao orçamento.'); return; }
+
+    const valorTotal = calcularTotalOrcamento();
+
+    if (editandoOrcamentoId) {
+      const { error } = await sb.rpc('editar_orcamento', {
+        p_gestor_id: sessaoAtual.id, p_orcamento_id: editandoOrcamentoId, p_cliente: cliente, p_local: local,
+        p_itens: itens, p_valor_total: valorTotal, p_status: status, p_justificativa: justificativa
+      });
+      if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+      toast('Orçamento atualizado com sucesso.');
+    } else {
+      const { error } = await sb.rpc('criar_orcamento', {
+        p_gestor_id: sessaoAtual.id, p_cliente: cliente, p_local: local,
+        p_itens: itens, p_valor_total: valorTotal, p_status: status, p_justificativa: justificativa
+      });
+      if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+      toast('Orçamento criado com sucesso.');
+    }
+    cancelarEdicaoOrcamento();
+    carregarOrcamentos();
+  }
+
+  async function excluirOrcamento() {
+    if (!editandoOrcamentoId) return;
+    const o = orcamentosCache.find(x => x.id === editandoOrcamentoId);
+    if (!confirm(`Tem certeza que quer excluir o orçamento${o ? ' de ' + o.cliente : ''}?`)) return;
+    const { error } = await sb.rpc('excluir_orcamento', { p_gestor_id: sessaoAtual.id, p_orcamento_id: editandoOrcamentoId });
+    if (error) { toast('Não foi possível excluir: ' + error.message, true); return; }
+    cancelarEdicaoOrcamento();
+    carregarOrcamentos();
+  }
+
+  // Monta a área de impressão a partir do que está no formulário agora (não
+  // precisa ter salvado ainda) e abre o diálogo de impressão do navegador —
+  // de lá o gestor escolhe "Salvar como PDF" ou imprimir direto.
+  function gerarPdfOrcamento() {
+    const cliente = document.getElementById('orcCliente').value.trim() || '(cliente não informado)';
+    const local = document.getElementById('orcLocal').value.trim();
+    const status = document.getElementById('orcStatus').value;
+    const justificativa = document.getElementById('orcJustificativa').value.trim();
+    const itens = orcItensAtual.filter(it => (it.descricao || '').trim() || (it.quantidade || 0) > 0 || (it.valor_unitario || 0) > 0);
+    if (!itens.length) { toast('Adicione ao menos um item antes de gerar o PDF.'); return; }
+    const total = calcularTotalOrcamento();
+    const hoje = new Date().toLocaleDateString('pt-BR');
+
+    const linhas = itens.map(it => `
+      <tr>
+        <td style="padding:6px 8px;border:1px solid #CBD5E1;">${escapeHtml(it.descricao || '-')}</td>
+        <td style="padding:6px 8px;border:1px solid #CBD5E1;text-align:center;">${it.quantidade}</td>
+        <td style="padding:6px 8px;border:1px solid #CBD5E1;text-align:right;">${formatarMoeda(it.valor_unitario)}</td>
+        <td style="padding:6px 8px;border:1px solid #CBD5E1;text-align:right;">${formatarMoeda((it.quantidade || 0) * (it.valor_unitario || 0))}</td>
+      </tr>`).join('');
+
+    document.getElementById('orcamentoPrintArea').innerHTML = `
+      <div style="font-family:Inter,Arial,sans-serif;color:#1E293B;">
+        <div style="border-bottom:3px solid #F7B519;padding-bottom:10px;margin-bottom:16px;">
+          <div style="font-size:20px;font-weight:800;color:#1B253B;">MCJ <span style="color:#E09E0B;">Eletrônica Industrial</span></div>
+        </div>
+        <h2 style="font-size:16px;font-weight:800;color:#1B253B;margin:0 0 4px;">Orçamento</h2>
+        <p style="font-size:12px;color:#64748B;margin:0 0 14px;">Emitido em ${hoje}</p>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:12px;">
+          <tr><td style="padding:3px 0;font-weight:700;width:110px;">Cliente:</td><td>${escapeHtml(cliente)}</td></tr>
+          ${local ? `<tr><td style="padding:3px 0;font-weight:700;">Local:</td><td>${escapeHtml(local)}</td></tr>` : ''}
+          <tr><td style="padding:3px 0;font-weight:700;">Status:</td><td>${ORC_NOMES_STATUS[status] || status}</td></tr>
+          ${justificativa ? `<tr><td style="padding:3px 0;font-weight:700;">Justificativa:</td><td>${escapeHtml(justificativa)}</td></tr>` : ''}
+        </table>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;">
+          <thead>
+            <tr style="background:#1B253B;color:#fff;">
+              <th style="padding:6px 8px;text-align:left;">Descrição</th>
+              <th style="padding:6px 8px;width:60px;">Qtd.</th>
+              <th style="padding:6px 8px;width:100px;text-align:right;">Valor unit.</th>
+              <th style="padding:6px 8px;width:100px;text-align:right;">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>${linhas}</tbody>
+        </table>
+        <div style="text-align:right;font-size:15px;font-weight:800;color:#1B253B;margin-bottom:40px;">Total: ${formatarMoeda(total)}</div>
+        <div style="display:flex;justify-content:space-between;margin-top:40px;font-size:11px;color:#64748B;">
+          <div style="border-top:1px solid #94A3B8;padding-top:4px;width:45%;">Assinatura do cliente</div>
+          <div style="border-top:1px solid #94A3B8;padding-top:4px;width:45%;">MCJ Eletrônica Industrial</div>
+        </div>
+      </div>`;
+    window.print();
+  }
+
   // ---------- ORDENS DE SERVIÇO ----------
   async function abrirNovaOS() {
     const ativoId = document.getElementById('osAtivo').value;
@@ -982,6 +1473,7 @@
     document.getElementById('osTipo').value = 'Corretiva';
     toast('Ordem de Serviço aberta e atribuída.');
     carregarOS();
+    mudarAba('os');
   }
 
   const materiaisPorOSCache = {}; // evita rebuscar toda vez que o card é reaberto
@@ -1206,40 +1698,80 @@
   }
 
   // Donut simples em SVG (sem libs externas) a partir de um mapa {rótulo: quantidade}.
-  function renderDonutSVG(containerId, mapa) {
+  // Guarda, por gráfico, o valor "cru" de cada fatia/barra (na mesma ordem em
+  // que foram desenhadas) para aplicar o filtro certo quando o usuário clica.
+  let pcChavesPorGrafico = {};
+
+  function renderDonutSVG(containerId, mapa, chaves, filtroId) {
     const entries = Object.entries(mapa);
     const total = entries.reduce((s, [, v]) => s + v, 0);
     const el = document.getElementById(containerId);
-    if (!total) { el.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Sem dados para os filtros atuais.</p>'; return; }
+    pcChavesPorGrafico[containerId] = entries.map(([label]) => (chaves && chaves[label] !== undefined) ? chaves[label] : label);
+    if (!total) { el.innerHTML = '<p class="text-xs text-slate-400 text-center py-10">Sem dados para os filtros atuais.</p>'; return; }
     const cores = ['#F7B519', '#1B253B', '#1E8E5A', '#C0392B', '#0EA5E9', '#64748B'];
-    const r = 60, c = 2 * Math.PI * r;
+    const r = 66, c = 2 * Math.PI * r;
+    const ativoAtual = filtroId ? (document.getElementById(filtroId)?.value || '') : '';
     let offset = 0;
-    const circles = entries.map(([, valor], i) => {
+    const circles = entries.map(([label, valor], i) => {
       const dash = (valor / total) * c;
-      const circle = `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${cores[i % cores.length]}" stroke-width="26" stroke-dasharray="${dash} ${(c - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 80 80)"></circle>`;
+      const chave = pcChavesPorGrafico[containerId][i];
+      const ativo = !!ativoAtual && ativoAtual === chave;
+      const circle = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="${cores[i % cores.length]}" stroke-width="${ativo ? 30 : 24}" stroke-dasharray="${dash} ${(c - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 90 90)" class="pc-slice" style="opacity:${ativoAtual && !ativo ? .4 : 1}" onclick="aplicarFiltroGrafico('${containerId}','${filtroId}',${i})"><title>${escapeHtml(label)}: ${valor}</title></circle>`;
       offset += dash;
       return circle;
     }).join('');
-    const legenda = entries.map(([label, valor], i) => `
-      <div class="flex items-center gap-1.5 text-[11px] text-slate-600">
+    const legenda = entries.map(([label, valor], i) => {
+      const chave = pcChavesPorGrafico[containerId][i];
+      const ativo = !!ativoAtual && ativoAtual === chave;
+      return `
+      <div class="pc-legend-item ${ativo ? 'ativo' : ''}" onclick="aplicarFiltroGrafico('${containerId}','${filtroId}',${i})">
         <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:${cores[i % cores.length]}"></span>
-        ${escapeHtml(label)} (${valor})
-      </div>`).join('');
-    el.innerHTML = `<div class="flex items-center gap-4 flex-wrap"><svg viewBox="0 0 160 160" width="130" height="130">${circles}</svg><div class="space-y-1">${legenda}</div></div>`;
+        <span class="truncate">${escapeHtml(label)}</span><span class="text-slate-400">(${valor})</span>
+      </div>`;
+    }).join('');
+    el.innerHTML = `<div class="flex items-center gap-5 flex-wrap">
+      <div class="relative shrink-0" style="width:150px;height:150px;">
+        <svg viewBox="0 0 180 180" width="150" height="150">${circles}</svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <span class="text-xl font-extrabold text-mcj-navy leading-none">${total}</span>
+          <span class="text-[9px] text-slate-400 uppercase font-bold tracking-wide">Total</span>
+        </div>
+      </div>
+      <div class="space-y-1.5 flex-1 min-w-[8rem]">${legenda}</div>
+    </div>`;
   }
 
-  // Barras horizontais simples a partir de um mapa {rótulo: quantidade}.
-  function renderBarrasSVG(containerId, mapa) {
+  // Barras horizontais a partir de um mapa {rótulo: quantidade}, clicáveis
+  // para aplicar o filtro correspondente.
+  function renderBarrasSVG(containerId, mapa, chaves, filtroId) {
     const entries = Object.entries(mapa).sort((a, b) => b[1] - a[1]);
     const el = document.getElementById(containerId);
-    if (!entries.length) { el.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Sem dados para os filtros atuais.</p>'; return; }
+    pcChavesPorGrafico[containerId] = entries.map(([label]) => (chaves && chaves[label] !== undefined) ? chaves[label] : label);
+    if (!entries.length) { el.innerHTML = '<p class="text-xs text-slate-400 text-center py-10">Sem dados para os filtros atuais.</p>'; return; }
     const max = Math.max(1, ...entries.map(([, v]) => v));
-    el.innerHTML = entries.map(([label, valor]) => `
-      <div class="flex items-center gap-2 mb-2">
-        <span class="text-[11px] text-slate-600 w-24 sm:w-28 truncate shrink-0" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
-        <div class="flex-1 bg-slate-100 rounded h-4 overflow-hidden"><div class="h-full bg-mcj-navy" style="width:${(valor / max * 100).toFixed(1)}%"></div></div>
+    const ativoAtual = filtroId ? (document.getElementById(filtroId)?.value || '') : '';
+    el.innerHTML = entries.map(([label, valor], i) => {
+      const chave = pcChavesPorGrafico[containerId][i];
+      const ativo = !!ativoAtual && ativoAtual === chave;
+      return `
+      <div class="pc-bar-row ${ativo ? 'ativo' : ''}" onclick="aplicarFiltroGrafico('${containerId}','${filtroId}',${i})">
+        <span class="text-[11px] ${ativo ? 'font-extrabold text-mcj-navy' : 'text-slate-600'} w-24 sm:w-28 truncate shrink-0" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+        <div class="flex-1 bg-slate-100 rounded-full h-5 overflow-hidden">
+          <div class="h-full rounded-full transition-all" style="width:${(valor / max * 100).toFixed(1)}%;background:${ativo ? '#F7B519' : '#1B253B'}"></div>
+        </div>
         <span class="text-[11px] font-bold text-slate-700 w-6 text-right">${valor}</span>
-      </div>`).join('');
+      </div>`;
+    }).join('');
+  }
+
+  function aplicarFiltroGrafico(containerId, filtroId, idx) {
+    if (!filtroId) return;
+    const chave = (pcChavesPorGrafico[containerId] || [])[idx];
+    if (chave === undefined) return;
+    const campo = document.getElementById(filtroId);
+    if (!campo) return;
+    campo.value = (campo.value === chave) ? '' : chave;
+    renderPainel();
   }
 
   function renderPainel() {
@@ -1296,16 +1828,27 @@
     document.getElementById('pcKpiFotos').textContent = totalFotos;
     document.getElementById('pcKpiFotosSub').textContent = total ? `Média de ${(totalFotos / total).toFixed(1)} fotos por registro` : '';
 
-    // Gráficos
-    const contarPor = (valorFn) => {
+    // Gráficos — cada um guarda, junto do rótulo exibido, o valor "cru" que
+    // deve ser jogado no filtro correspondente quando a fatia/barra é clicada.
+    const contarPor = (valorFn, chaveFn) => {
       const mapa = {};
-      lista.forEach(os => { const k = valorFn(os) || 'Não informado'; mapa[k] = (mapa[k] || 0) + 1; });
-      return mapa;
+      const chaves = {};
+      lista.forEach(os => {
+        const label = valorFn(os) || 'Não informado';
+        const chave = chaveFn ? (chaveFn(os) ?? '') : label;
+        mapa[label] = (mapa[label] || 0) + 1;
+        chaves[label] = chave;
+      });
+      return { mapa, chaves };
     };
-    renderDonutSVG('pcChartTipo', contarPor(os => os.relatorio_tipo));
-    renderDonutSVG('pcChartStatus', contarPor(os => nomesStatus[os.status] || os.status));
-    renderBarrasSVG('pcChartTecnico', contarPor(nomeTecnicoOS));
-    renderBarrasSVG('pcChartLocal', contarPor(os => os.relatorio_location || os.local));
+    const gTipo = contarPor(os => os.relatorio_tipo);
+    const gStatus = contarPor(os => nomesStatus[os.status] || os.status, os => os.status);
+    const gTecnico = contarPor(nomeTecnicoOS, os => os.tecnico_id);
+    const gLocal = contarPor(os => os.relatorio_location || os.local);
+    renderDonutSVG('pcChartTipo', gTipo.mapa, gTipo.chaves, 'pcFiltroTipo');
+    renderDonutSVG('pcChartStatus', gStatus.mapa, gStatus.chaves, 'pcFiltroStatus');
+    renderBarrasSVG('pcChartTecnico', gTecnico.mapa, gTecnico.chaves, 'pcFiltroTecnico');
+    renderBarrasSVG('pcChartLocal', gLocal.mapa, gLocal.chaves, 'pcFiltroLocal');
   }
 
   // ---------- MODAL DE DETALHES/EDIÇÃO DA OS (abre o relatório do técnico,
