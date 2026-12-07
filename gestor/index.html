@@ -443,6 +443,10 @@
             <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-map-location-dot text-mcj-amber"></i> Volume por Local/Área</h3>
             <div id="pcChartLocal"></div>
           </div>
+          <div class="pc-chart-card">
+            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-file-invoice-dollar text-mcj-amber"></i> Orçamentos por Status</h3>
+            <div id="pcChartOrcamentos"></div>
+          </div>
         </div>
         <p class="text-[11px] text-slate-400 text-center">Dica: clique em uma fatia ou barra para filtrar o painel por ela (clique de novo para remover o filtro).</p>
       </section>
@@ -2027,6 +2031,16 @@
     renderBarrasSVG('pcChartCliente', gCliente.mapa, gCliente.chaves, 'pcFiltroBusca');
     renderBarrasSVG('pcChartTecnico', gTecnico.mapa, gTecnico.chaves, 'pcFiltroTecnico');
     renderBarrasSVG('pcChartLocal', gLocal.mapa, gLocal.chaves, 'pcFiltroLocal');
+
+    // Orçamentos por status — não depende dos filtros de OS acima (são
+    // registros diferentes); mostra, num único gráfico, a quantidade de
+    // orçamentos em cada status.
+    const mapaOrcStatus = {};
+    orcamentosCache.forEach(o => {
+      const label = ORC_NOMES_STATUS[o.status] || o.status || 'Não informado';
+      mapaOrcStatus[label] = (mapaOrcStatus[label] || 0) + 1;
+    });
+    renderDonutSVG('pcChartOrcamentos', mapaOrcStatus, null, null);
   }
 
   // ---------- MODAL DE DETALHES/EDIÇÃO DA OS (abre o relatório do técnico,
