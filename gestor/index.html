@@ -687,7 +687,7 @@
     document.getElementById('app').classList.remove('hidden');
     document.getElementById('gestorNome').textContent = sessaoAtual.nome;
     renderSidebar();
-    mudarAba('os');
+    mudarAba('painel');
     renderItensOrcamento();
     onStatusOrcamentoChange();
     await Promise.all([carregarAtivos(), carregarTecnicos(), carregarOS(), carregarMateriais(), carregarColaboradores(), carregarMovimentos(), carregarSaidasMateriais(), carregarFornecedores(), carregarOrcamentos()]);
