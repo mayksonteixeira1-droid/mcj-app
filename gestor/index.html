@@ -719,37 +719,55 @@
       ] },
     { key: 'orcamentos-cat', label: 'Orçamentos', icon: 'fa-file-invoice-dollar', items: [
         { tab: 'orcamentos-novo', label: 'Novo Orçamento' },
+        { tab: 'orcamentos-pendentes', label: 'Orçamentos Pendentes' },
         { tab: 'orcamentos-aprovados', label: 'Orçamentos Aprovados' },
         { tab: 'orcamentos-reprovados', label: 'Orçamentos Reprovados' },
         { tab: 'orcamentos-cancelados', label: 'Orçamentos Cancelados' },
       ] },
   ];
 
-  // As 4 sub-abas de Orçamentos acima são "virtuais": todas mostram a mesma
+  // Troca o título em destaque acima do formulário de orçamento — usado para
+  // ele acompanhar a sub-aba clicada (Pendentes/Aprovados/Reprovados/
+  // Cancelados), em vez de ficar sempre em "Novo orçamento".
+  function definirTituloFormOrcamento(icone, texto) {
+    const el = document.getElementById('orcFormTitulo');
+    if (el) el.innerHTML = `<i class="fa-solid ${icone} text-mcj-amber"></i> ${texto}`;
+  }
+
+  // As 5 sub-abas de Orçamentos acima são "virtuais": todas mostram a mesma
   // seção (tab-orcamentos), só muda o que acontece ao entrar nela — abrir um
   // formulário em branco ou já filtrar a lista por um status. Veja mudarAba().
   const ORC_SUBABA_SECAO_REAL = 'orcamentos';
   const ORC_SUBABA_ACOES = {
     'orcamentos-novo': () => {
-      cancelarEdicaoOrcamento();
+      cancelarEdicaoOrcamento(); // já deixa o título como "+ Novo orçamento"
       const filtro = document.getElementById('orcFiltroStatus');
       if (filtro) filtro.value = '';
       renderOrcamentos();
+    },
+    'orcamentos-pendentes': () => {
+      const filtro = document.getElementById('orcFiltroStatus');
+      if (filtro) filtro.value = 'pendente';
+      renderOrcamentos();
+      definirTituloFormOrcamento('fa-hourglass-half', 'Orçamentos Pendentes');
     },
     'orcamentos-aprovados': () => {
       const filtro = document.getElementById('orcFiltroStatus');
       if (filtro) filtro.value = 'aprovado';
       renderOrcamentos();
+      definirTituloFormOrcamento('fa-check', 'Orçamentos Aprovados');
     },
     'orcamentos-reprovados': () => {
       const filtro = document.getElementById('orcFiltroStatus');
       if (filtro) filtro.value = 'reprovado';
       renderOrcamentos();
+      definirTituloFormOrcamento('fa-xmark', 'Orçamentos Reprovados');
     },
     'orcamentos-cancelados': () => {
       const filtro = document.getElementById('orcFiltroStatus');
       if (filtro) filtro.value = 'cancelado';
       renderOrcamentos();
+      definirTituloFormOrcamento('fa-ban', 'Orçamentos Cancelados');
     },
   };
   const navCategoriasAbertas = new Set();
