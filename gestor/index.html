@@ -746,24 +746,28 @@
       renderOrcamentos();
     },
     'orcamentos-pendentes': () => {
+      cancelarEdicaoOrcamento(); // garante que o formulário não fica preso editando outro orçamento
       const filtro = document.getElementById('orcFiltroStatus');
       if (filtro) filtro.value = 'pendente';
       renderOrcamentos();
       definirTituloFormOrcamento('fa-hourglass-half', 'Orçamentos Pendentes');
     },
     'orcamentos-aprovados': () => {
+      cancelarEdicaoOrcamento();
       const filtro = document.getElementById('orcFiltroStatus');
       if (filtro) filtro.value = 'aprovado';
       renderOrcamentos();
       definirTituloFormOrcamento('fa-check', 'Orçamentos Aprovados');
     },
     'orcamentos-reprovados': () => {
+      cancelarEdicaoOrcamento();
       const filtro = document.getElementById('orcFiltroStatus');
       if (filtro) filtro.value = 'reprovado';
       renderOrcamentos();
       definirTituloFormOrcamento('fa-xmark', 'Orçamentos Reprovados');
     },
     'orcamentos-cancelados': () => {
+      cancelarEdicaoOrcamento();
       const filtro = document.getElementById('orcFiltroStatus');
       if (filtro) filtro.value = 'cancelado';
       renderOrcamentos();
@@ -1412,7 +1416,11 @@
 
   async function carregarOrcamentos() {
     const { data, error } = await sb.rpc('listar_orcamentos_gestor', { p_gestor_id: sessaoAtual.id });
-    if (error) { console.error(error); return; }
+    if (error) {
+      console.error(error);
+      toast('Não foi possível carregar os orçamentos: ' + error.message, true);
+      return;
+    }
     orcamentosCache = data || [];
     renderOrcamentos();
   }
