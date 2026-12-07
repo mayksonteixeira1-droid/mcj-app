@@ -110,13 +110,16 @@
       <!-- ABA: ATIVOS -->
       <section id="tab-ativos" class="hidden space-y-4">
         <div class="card">
-          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar ativo</h2>
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2" id="ativoFormTitulo"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar ativo</h2>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input type="text" id="novoAtivoNome" placeholder="Nome / equipamento">
             <input type="text" id="novoAtivoCliente" placeholder="Cliente">
             <input type="text" id="novoAtivoLocal" placeholder="Local">
           </div>
-          <button class="btn-amber mt-3" onclick="criarAtivo()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+          <div class="flex items-center gap-2 mt-3">
+            <button class="btn-amber" onclick="criarAtivo()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+            <button class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2 hidden" id="ativoCancelarBtn" onclick="cancelarEdicaoAtivo()">Cancelar edição</button>
+          </div>
         </div>
         <div id="ativosLista" class="space-y-2"></div>
       </section>
@@ -124,14 +127,17 @@
       <!-- ABA: MATERIAIS -->
       <section id="tab-materiais" class="hidden space-y-4">
         <div class="card">
-          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar material</h2>
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2" id="materialFormTitulo"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar material</h2>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input type="text" id="novoMatNome" placeholder="Nome do material">
             <input type="text" id="novoMatUnidade" placeholder="Unidade (un, m, kg...)" value="un">
             <input type="number" id="novoMatSaldo" placeholder="Saldo inicial" value="0">
           </div>
-          <button class="btn-amber mt-3" onclick="criarMaterial()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
-          <p class="text-[11px] text-slate-400 mt-2">Dica: para corrigir o saldo de um material já cadastrado (ex.: depois de um inventário), cadastre de novo com o <b>mesmo nome</b> e o saldo certo — não cria duplicado, só atualiza.</p>
+          <div class="flex items-center gap-2 mt-3">
+            <button class="btn-amber" onclick="criarMaterial()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+            <button class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2 hidden" id="materialCancelarBtn" onclick="cancelarEdicaoMaterial()">Cancelar edição</button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2" id="materialDica">Dica: use o botão <i class="fa-solid fa-pen"></i> na lista abaixo para corrigir o saldo ou renomear um material já cadastrado.</p>
         </div>
         <div id="materiaisLista" class="space-y-2"></div>
       </section>
@@ -235,26 +241,71 @@
   }
 
   // ---------- ATIVOS ----------
+  let editandoAtivoId = null;
+
   async function carregarAtivos() {
     const { data, error } = await sb.rpc('listar_ativos');
     if (error) { console.error(error); return; }
     ativosCache = data || [];
     document.getElementById('osAtivo').innerHTML = ativosCache.map(a => `<option value="${a.id}">${escapeHtml(a.nome)}</option>`).join('') || '<option value="">Nenhum ativo cadastrado</option>';
     document.getElementById('ativosLista').innerHTML = ativosCache.map(a => `
-      <div class="card flex items-center justify-between">
+      <div class="card flex items-center justify-between gap-2">
         <div><div class="font-bold text-sm text-mcj-navy">${escapeHtml(a.nome)}</div><div class="text-xs text-slate-500">${escapeHtml(a.cliente||'')} · ${escapeHtml(a.local||'')}</div></div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button title="Editar" onclick="editarAtivo('${a.id}')" class="text-sky-700 hover:bg-sky-100 p-2 rounded-lg"><i class="fa-solid fa-pen"></i></button>
+          <button title="Excluir" onclick="excluirAtivo('${a.id}')" class="text-rose-700 hover:bg-rose-100 p-2 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
       </div>`).join('') || '<p class="text-xs text-slate-400">Nenhum ativo cadastrado ainda.</p>';
   }
+
+  function editarAtivo(id) {
+    const a = ativosCache.find(x => x.id === id);
+    if (!a) return;
+    editandoAtivoId = id;
+    document.getElementById('novoAtivoNome').value = a.nome || '';
+    document.getElementById('novoAtivoCliente').value = a.cliente || '';
+    document.getElementById('novoAtivoLocal').value = a.local || '';
+    document.getElementById('ativoFormTitulo').innerHTML = '<i class="fa-solid fa-pen text-mcj-amber"></i> Editar ativo';
+    document.getElementById('ativoCancelarBtn').classList.remove('hidden');
+    document.getElementById('novoAtivoNome').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function cancelarEdicaoAtivo() {
+    editandoAtivoId = null;
+    document.getElementById('novoAtivoNome').value = '';
+    document.getElementById('novoAtivoCliente').value = '';
+    document.getElementById('novoAtivoLocal').value = '';
+    document.getElementById('ativoFormTitulo').innerHTML = '<i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar ativo';
+    document.getElementById('ativoCancelarBtn').classList.add('hidden');
+  }
+
   async function criarAtivo() {
     const nome = document.getElementById('novoAtivoNome').value.trim();
     if (!nome) { toast('Informe o nome do ativo.'); return; }
     const cliente = document.getElementById('novoAtivoCliente').value.trim();
     const local = document.getElementById('novoAtivoLocal').value.trim();
-    const { error } = await sb.rpc('criar_ativo', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_cliente: cliente, p_local: local });
-    if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
-    document.getElementById('novoAtivoNome').value = '';
-    document.getElementById('novoAtivoCliente').value = '';
-    document.getElementById('novoAtivoLocal').value = '';
+
+    if (editandoAtivoId) {
+      const { error } = await sb.rpc('editar_ativo', { p_gestor_id: sessaoAtual.id, p_ativo_id: editandoAtivoId, p_nome: nome, p_cliente: cliente, p_local: local });
+      if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+      toast('Ativo atualizado com sucesso.');
+      cancelarEdicaoAtivo();
+    } else {
+      const { error } = await sb.rpc('criar_ativo', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_cliente: cliente, p_local: local });
+      if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+      document.getElementById('novoAtivoNome').value = '';
+      document.getElementById('novoAtivoCliente').value = '';
+      document.getElementById('novoAtivoLocal').value = '';
+    }
+    carregarAtivos();
+  }
+
+  async function excluirAtivo(id) {
+    const a = ativosCache.find(x => x.id === id);
+    if (!confirm(`Tem certeza que quer excluir o ativo "${a ? a.nome : ''}"?`)) return;
+    const { error } = await sb.rpc('excluir_ativo', { p_gestor_id: sessaoAtual.id, p_ativo_id: id });
+    if (error) { toast('Não foi possível excluir: ' + error.message, true); return; }
+    if (editandoAtivoId === id) cancelarEdicaoAtivo();
     carregarAtivos();
   }
 
@@ -270,24 +321,77 @@
   }
 
   // ---------- MATERIAIS / ESTOQUE ----------
+  let materiaisCache = [];
+  let editandoMaterialId = null;
+
   async function carregarMateriais() {
     const { data, error } = await sb.rpc('listar_materiais');
     if (error) { console.error(error); return; }
-    document.getElementById('materiaisLista').innerHTML = (data||[]).map(m => `
-      <div class="card flex items-center justify-between">
-        <div class="font-bold text-sm text-mcj-navy">${escapeHtml(m.nome)}</div>
-        <div class="text-xs font-mono text-slate-600">${m.saldo_atual} ${escapeHtml(m.unidade)}</div>
+    materiaisCache = data || [];
+    document.getElementById('materiaisLista').innerHTML = materiaisCache.map(m => `
+      <div class="card flex items-center justify-between gap-2">
+        <div>
+          <div class="font-bold text-sm text-mcj-navy">${escapeHtml(m.nome)}</div>
+          <div class="text-xs font-mono text-slate-600">${m.saldo_atual} ${escapeHtml(m.unidade)}</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button title="Editar" onclick="editarMaterial('${m.id}')" class="text-sky-700 hover:bg-sky-100 p-2 rounded-lg"><i class="fa-solid fa-pen"></i></button>
+          <button title="Excluir" onclick="excluirMaterial('${m.id}')" class="text-rose-700 hover:bg-rose-100 p-2 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
       </div>`).join('') || '<p class="text-xs text-slate-400">Nenhum material cadastrado ainda.</p>';
   }
+
+  function editarMaterial(id) {
+    const m = materiaisCache.find(x => x.id === id);
+    if (!m) return;
+    editandoMaterialId = id;
+    document.getElementById('novoMatNome').value = m.nome || '';
+    document.getElementById('novoMatUnidade').value = m.unidade || 'un';
+    document.getElementById('novoMatSaldo').value = m.saldo_atual ?? 0;
+    document.getElementById('materialFormTitulo').innerHTML = '<i class="fa-solid fa-pen text-mcj-amber"></i> Editar material';
+    document.getElementById('materialCancelarBtn').classList.remove('hidden');
+    document.getElementById('materialDica').classList.add('hidden');
+    document.getElementById('novoMatNome').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function cancelarEdicaoMaterial() {
+    editandoMaterialId = null;
+    document.getElementById('novoMatNome').value = '';
+    document.getElementById('novoMatUnidade').value = 'un';
+    document.getElementById('novoMatSaldo').value = '0';
+    document.getElementById('materialFormTitulo').innerHTML = '<i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar material';
+    document.getElementById('materialCancelarBtn').classList.add('hidden');
+    document.getElementById('materialDica').classList.remove('hidden');
+  }
+
   async function criarMaterial() {
     const nome = document.getElementById('novoMatNome').value.trim();
     if (!nome) { toast('Informe o nome do material.'); return; }
     const unidade = document.getElementById('novoMatUnidade').value.trim() || 'un';
     const saldo = parseFloat(document.getElementById('novoMatSaldo').value) || 0;
+
+    if (editandoMaterialId) {
+      const { error } = await sb.rpc('editar_material', { p_gestor_id: sessaoAtual.id, p_material_id: editandoMaterialId, p_nome: nome, p_unidade: unidade, p_saldo: saldo });
+      if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+      toast('Material atualizado com sucesso.');
+      cancelarEdicaoMaterial();
+      carregarMateriais();
+      return;
+    }
+
     const { error } = await sb.rpc('upsert_material', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_unidade: unidade, p_saldo: saldo });
     if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
     document.getElementById('novoMatNome').value = '';
     document.getElementById('novoMatSaldo').value = '0';
+    carregarMateriais();
+  }
+
+  async function excluirMaterial(id) {
+    const m = materiaisCache.find(x => x.id === id);
+    if (!confirm(`Tem certeza que quer excluir o material "${m ? m.nome : ''}"?`)) return;
+    const { error } = await sb.rpc('excluir_material', { p_gestor_id: sessaoAtual.id, p_material_id: id });
+    if (error) { toast('Não foi possível excluir: ' + error.message, true); return; }
+    if (editandoMaterialId === id) cancelarEdicaoMaterial();
     carregarMateriais();
   }
 
