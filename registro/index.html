@@ -1016,6 +1016,7 @@
       document.getElementById('location').value = os.local || '';
       document.getElementById('equipment').value = ativo ? ativo.nome : '';
       document.getElementById('problemDescription').value = os.descricao_solicitada || '';
+      if (os.tipo) setSelectValue('maintenanceType', os.tipo);
       ativarModoComOS();
       document.getElementById('osListOverlay').classList.add('hidden');
       atualizarBannerOS();

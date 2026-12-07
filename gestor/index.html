@@ -104,7 +104,14 @@
             <div><label>Cliente</label><input type="text" id="osCliente" placeholder="Nome do cliente"></div>
             <div><label>Local</label><input type="text" id="osLocal" placeholder="Ex: Linha de envase - Área 02"></div>
           </div>
-          <div class="mt-3"><label>O que precisa ser feito</label><textarea id="osDescricao" rows="2" placeholder="Descreva o que o técnico deve atender"></textarea></div>
+          <div class="mt-3"><label>Tipo</label>
+            <select id="osTipo">
+              <option value="Corretiva">Corretiva</option>
+              <option value="Preventiva">Preventiva</option>
+              <option value="Inspeção">Inspeção</option>
+              <option value="Visita Técnica">Visita Técnica</option>
+            </select>
+          </div>
           <button class="btn-amber mt-3" onclick="abrirNovaOS()"><i class="fa-solid fa-paper-plane"></i> Abrir e atribuir</button>
         </div>
 
@@ -350,6 +357,14 @@
                 <option value="em_execucao">Em execução</option>
                 <option value="concluida">Concluída</option>
                 <option value="cancelada">Cancelada</option>
+              </select>
+            </div>
+            <div><label>Tipo</label>
+              <select id="osmTipo">
+                <option value="Corretiva">Corretiva</option>
+                <option value="Preventiva">Preventiva</option>
+                <option value="Inspeção">Inspeção</option>
+                <option value="Visita Técnica">Visita Técnica</option>
               </select>
             </div>
             <div><label>Cliente</label><input type="text" id="osmCliente"></div>
@@ -829,13 +844,13 @@
     const tecnicoId = document.getElementById('osTecnico').value;
     const cliente = document.getElementById('osCliente').value.trim();
     const local = document.getElementById('osLocal').value.trim();
-    const descricao = document.getElementById('osDescricao').value.trim();
+    const tipo = document.getElementById('osTipo').value;
     if (!ativoId || !tecnicoId) { toast('Cadastre ao menos um ativo e um técnico antes de abrir uma OS.'); return; }
-    const { error } = await sb.rpc('abrir_os', { p_gestor_id: sessaoAtual.id, p_ativo_id: ativoId, p_tecnico_id: tecnicoId, p_cliente: cliente, p_local: local, p_descricao_solicitada: descricao });
+    const { error } = await sb.rpc('abrir_os', { p_gestor_id: sessaoAtual.id, p_ativo_id: ativoId, p_tecnico_id: tecnicoId, p_cliente: cliente, p_local: local, p_tipo: tipo });
     if (error) { toast('Erro ao abrir OS: ' + error.message, true); return; }
     document.getElementById('osCliente').value = '';
     document.getElementById('osLocal').value = '';
-    document.getElementById('osDescricao').value = '';
+    document.getElementById('osTipo').value = 'Corretiva';
     toast('Ordem de Serviço aberta e atribuída.');
     carregarOS();
   }
@@ -1192,6 +1207,7 @@
 
   function preencherModalOS(os, relatorio, materiaisEstoque) {
     document.getElementById('osmStatus').value = os.status || 'aberta';
+    document.getElementById('osmTipo').value = os.tipo || 'Corretiva';
     document.getElementById('osmCliente').value = os.cliente || '';
     document.getElementById('osmLocal').value = os.local || '';
     document.getElementById('osmDescricaoSolicitada').value = os.descricao_solicitada || '';
@@ -1258,6 +1274,7 @@
       p_gestor_id: sessaoAtual.id,
       p_os_id: osId,
       p_status: document.getElementById('osmStatus').value,
+      p_tipo: document.getElementById('osmTipo').value,
       p_cliente: document.getElementById('osmCliente').value.trim(),
       p_local: document.getElementById('osmLocal').value.trim(),
       p_descricao_solicitada: document.getElementById('osmDescricaoSolicitada').value,
