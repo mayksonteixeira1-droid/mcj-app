@@ -1436,7 +1436,7 @@
     });
 
     document.getElementById('orcamentosLista').innerHTML = filtrados.map(o => `
-      <div class="card flex items-center justify-between gap-2 cursor-pointer hover:border-mcj-amber" onclick="editarOrcamento('${o.id}')">
+      <div class="card flex items-center justify-between gap-2 cursor-pointer hover:border-mcj-amber" title="Clique para ver o PDF" onclick="abrirPdfOrcamentoSalvo('${o.id}')">
         <div class="min-w-0">
           <div class="flex items-center gap-2 mb-1 flex-wrap">
             <span class="orc-status-badge orc-status-${o.status}">${ORC_NOMES_STATUS[o.status] || o.status}</span>
@@ -1445,8 +1445,11 @@
           <div class="font-bold text-sm text-mcj-navy truncate">${escapeHtml(o.cliente)}</div>
           ${o.local ? `<div class="text-xs text-slate-500 truncate">${escapeHtml(o.local)}</div>` : ''}
         </div>
-        <div class="text-right shrink-0">
-          <div class="font-extrabold text-mcj-navy">${formatarMoeda(o.valor_total)}</div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="text-right">
+            <div class="font-extrabold text-mcj-navy">${formatarMoeda(o.valor_total)}</div>
+          </div>
+          <button type="button" title="Editar" onclick="event.stopPropagation(); editarOrcamento('${o.id}')" class="text-sky-700 hover:bg-sky-100 p-2 rounded-lg shrink-0"><i class="fa-solid fa-pen"></i></button>
         </div>
       </div>`).join('') || '<p class="text-xs text-slate-400">Nenhum orçamento encontrado.</p>';
   }
@@ -1520,37 +1523,11 @@
   // Salva (cria ou atualiza) o orçamento com o que está no formulário agora e
   // SÓ DEPOIS monta a área de impressão e abre o diálogo do navegador — assim
   // todo PDF gerado também fica salvo e consultável na aba Orçamentos.
-  async function gerarPdfOrcamento() {
-    const cliente = document.getElementById('orcCliente').value.trim();
-    const local = document.getElementById('orcLocal').value.trim();
-    const status = document.getElementById('orcStatus').value;
-    const justificativa = document.getElementById('orcJustificativa').value.trim();
-    const itens = orcItensAtual.filter(it => (it.descricao || '').trim() || (it.quantidade || 0) > 0 || (it.valor_unitario || 0) > 0);
-    if (!cliente) { toast('Informe o cliente antes de gerar o PDF.'); return; }
-    if (!itens.length) { toast('Adicione ao menos um item antes de gerar o PDF.'); return; }
-    const total = calcularTotalOrcamento();
-
-    if (editandoOrcamentoId) {
-      const { error } = await sb.rpc('editar_orcamento', {
-        p_gestor_id: sessaoAtual.id, p_orcamento_id: editandoOrcamentoId, p_cliente: cliente, p_local: local,
-        p_itens: itens, p_valor_total: total, p_status: status, p_justificativa: justificativa
-      });
-      if (error) { toast('Não foi possível salvar o orçamento: ' + error.message, true); return; }
-    } else {
-      const { data, error } = await sb.rpc('criar_orcamento', {
-        p_gestor_id: sessaoAtual.id, p_cliente: cliente, p_local: local,
-        p_itens: itens, p_valor_total: total, p_status: status, p_justificativa: justificativa
-      });
-      if (error) { toast('Não foi possível salvar o orçamento: ' + error.message, true); return; }
-      editandoOrcamentoId = data;
-      document.getElementById('orcFormTitulo').innerHTML = '<i class="fa-solid fa-pen text-mcj-amber"></i> Editar orçamento';
-      document.getElementById('orcCancelarBtn').classList.remove('hidden');
-      document.getElementById('orcExcluirBtn').classList.remove('hidden');
-    }
-    await carregarOrcamentos();
-
+  // Monta o HTML da área de impressão do orçamento (reaproveitado tanto ao
+  // gerar o PDF a partir do formulário quanto ao abrir o PDF de um orçamento
+  // já salvo, clicando nele direto na lista).
+  function montarImpressaoOrcamento({ cliente, local, status, justificativa, itens, total }) {
     const hoje = new Date().toLocaleDateString('pt-BR');
-
     const linhas = itens.map(it => `
       <tr>
         <td style="padding:6px 8px;border:1px solid #CBD5E1;">${escapeHtml(it.descricao || '-')}</td>
@@ -1590,7 +1567,56 @@
           <div style="border-top:1px solid #94A3B8;padding-top:4px;width:45%;">MCJ Eletrônica Industrial</div>
         </div>
       </div>`;
+  }
+
+  async function gerarPdfOrcamento() {
+    const cliente = document.getElementById('orcCliente').value.trim();
+    const local = document.getElementById('orcLocal').value.trim();
+    const status = document.getElementById('orcStatus').value;
+    const justificativa = document.getElementById('orcJustificativa').value.trim();
+    const itens = orcItensAtual.filter(it => (it.descricao || '').trim() || (it.quantidade || 0) > 0 || (it.valor_unitario || 0) > 0);
+    if (!cliente) { toast('Informe o cliente antes de gerar o PDF.'); return; }
+    if (!itens.length) { toast('Adicione ao menos um item antes de gerar o PDF.'); return; }
+    const total = calcularTotalOrcamento();
+
+    if (editandoOrcamentoId) {
+      const { error } = await sb.rpc('editar_orcamento', {
+        p_gestor_id: sessaoAtual.id, p_orcamento_id: editandoOrcamentoId, p_cliente: cliente, p_local: local,
+        p_itens: itens, p_valor_total: total, p_status: status, p_justificativa: justificativa
+      });
+      if (error) { toast('Não foi possível salvar o orçamento: ' + error.message, true); return; }
+    } else {
+      const { data, error } = await sb.rpc('criar_orcamento', {
+        p_gestor_id: sessaoAtual.id, p_cliente: cliente, p_local: local,
+        p_itens: itens, p_valor_total: total, p_status: status, p_justificativa: justificativa
+      });
+      if (error) { toast('Não foi possível salvar o orçamento: ' + error.message, true); return; }
+      editandoOrcamentoId = data;
+      document.getElementById('orcFormTitulo').innerHTML = '<i class="fa-solid fa-pen text-mcj-amber"></i> Editar orçamento';
+      document.getElementById('orcCancelarBtn').classList.remove('hidden');
+      document.getElementById('orcExcluirBtn').classList.remove('hidden');
+    }
+    await carregarOrcamentos();
+
+    montarImpressaoOrcamento({ cliente, local, status, justificativa, itens, total });
     imprimirComoArquivo(cliente, local);
+  }
+
+  // Abre direto o PDF de um orçamento já salvo (clique no card da lista) —
+  // não mexe no formulário de criação/edição nem salva nada, só reaproveita
+  // os dados já gravados para montar e imprimir.
+  function abrirPdfOrcamentoSalvo(id) {
+    const o = orcamentosCache.find(x => x.id === id);
+    if (!o) { toast('Orçamento não encontrado.', true); return; }
+    const itens = Array.isArray(o.itens) && o.itens.length
+      ? o.itens.map(it => ({ descricao: it.descricao || '', quantidade: Number(it.quantidade) || 0, valor_unitario: Number(it.valor_unitario) || 0 }))
+      : [];
+    if (!itens.length) { toast('Esse orçamento não tem itens.', true); return; }
+    montarImpressaoOrcamento({
+      cliente: o.cliente || '', local: o.local || '', status: o.status, justificativa: o.justificativa || '',
+      itens, total: Number(o.valor_total) || 0
+    });
+    imprimirComoArquivo(o.cliente, o.local);
   }
 
   // ---------- ORDENS DE SERVIÇO ----------
