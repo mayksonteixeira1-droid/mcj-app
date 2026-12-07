@@ -85,7 +85,6 @@
   .sidebar.collapsed .nav-sub-list{display:none;}
   .sidebar.collapsed .nav-cat-btn{justify-content:center;padding:.75rem .5rem;}
   .sidebar.collapsed .nav-cat-btn.direct.active{padding-left:.5rem;}
-  .sidebar.collapsed .sidebar-title{justify-content:center;padding-left:.5rem;padding-right:.5rem;}
   .sidebar.collapsed #sidebarCollapseIcon{transform:rotate(180deg);}
   input,select,textarea{border:1px solid #CBD5E1;border-radius:.75rem;padding:.6rem .8rem;font-size:.875rem;width:100%;}
   input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 2px #F7B519;border-color:#F7B519;}
@@ -127,20 +126,18 @@
   <div id="app" class="hidden flex flex-col min-h-screen">
     <header class="bg-mcj-navy text-white border-b-4 border-mcj-amber sticky top-0 z-40 shrink-0">
       <div class="px-3 md:px-4 py-2.5 flex items-center justify-between gap-3 relative">
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-2 shrink-0 lg:w-64">
           <button onclick="toggleSidebarMobile()" class="lg:hidden text-white w-9 h-9 shrink-0 rounded-lg hover:bg-white/10 flex items-center justify-center">
             <i class="fa-solid fa-bars"></i>
           </button>
+          <div class="hidden lg:flex items-center gap-2 min-w-0">
+            <i class="fa-solid fa-diagram-project text-mcj-amber text-sm shrink-0"></i>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300 truncate">Central de Operações</span>
+          </div>
         </div>
-        <div class="flex flex-col items-center gap-0.5 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 min-w-0 max-w-[58%] sm:max-w-[70%]">
-          <div class="flex items-center gap-2 min-w-0">
-            <img src="../registro/icon-192-any.png" alt="MCJ" class="w-9 h-9 md:w-10 md:h-10 rounded-xl shadow shrink-0" />
-            <div class="font-extrabold text-sm md:text-base leading-tight truncate"><span class="text-white">GESTÃO</span> <span class="text-mcj-amber">DE MANUTENÇÃO</span></div>
-          </div>
-          <div class="text-[11px] md:text-xs text-slate-300 flex items-center gap-1.5 truncate">
-            <i class="fa-solid fa-house text-mcj-amber text-[10px]"></i>
-            <span id="breadcrumbAtual">Ordens de Serviço</span>
-          </div>
+        <div class="flex items-center gap-2 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 min-w-0 max-w-[58%] sm:max-w-[70%]">
+          <img src="../registro/icon-192-any.png" alt="MCJ" class="w-9 h-9 md:w-10 md:h-10 rounded-xl shadow shrink-0" />
+          <div class="font-extrabold text-sm md:text-base leading-tight truncate"><span class="text-white">GESTÃO</span> <span class="text-mcj-amber">DE MANUTENÇÃO</span></div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <div class="text-right hidden sm:block">
@@ -158,10 +155,6 @@
       <div id="sidebarBackdrop" onclick="toggleSidebarMobile()" class="hidden fixed inset-0 bg-slate-900/50 z-30 lg:hidden"></div>
 
       <aside id="sidebar" class="sidebar -translate-x-full lg:translate-x-0 fixed lg:sticky top-[61px] lg:top-[61px] left-0 h-[calc(100vh-61px)] w-64 bg-mcj-dark flex flex-col z-40 shrink-0 transition-transform duration-200">
-        <div class="sidebar-title flex items-center gap-2 px-4 pt-4 pb-3 border-b border-white/10 mb-1 shrink-0">
-          <i class="fa-solid fa-diagram-project text-mcj-amber text-sm shrink-0"></i>
-          <span class="nav-label text-[11px] font-extrabold uppercase tracking-wider text-slate-400 truncate">Central de Operações</span>
-        </div>
         <nav id="sidebarNav" class="flex-1 overflow-y-auto py-2"></nav>
         <button onclick="toggleSidebarCollapse()" class="sidebar-collapse-btn hidden lg:flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-white/5 border-t border-white/10 py-3 text-xs font-semibold shrink-0">
           <i class="fa-solid fa-angles-left transition-transform" id="sidebarCollapseIcon"></i>
