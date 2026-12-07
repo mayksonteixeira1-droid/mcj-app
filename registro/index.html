@@ -1120,13 +1120,15 @@
         return;
       }
       try {
-        const descricao = document.getElementById('serviceDescription').value;
+        const dadosRelatorio = collectFormData();
+        const descricao = dadosRelatorio.serviceDescription;
         const materiais = coletarBaixaEstoque();
         const { error } = await sb.rpc('fechar_os', {
           p_os_id: currentOsId,
           p_tecnico_id: sessaoAtual.id,
           p_descricao_execucao: descricao,
-          p_materiais: materiais
+          p_materiais: materiais,
+          p_relatorio: dadosRelatorio
         });
         if (error) throw error;
         showToast('Ordem de Serviço concluída e estoque atualizado.');

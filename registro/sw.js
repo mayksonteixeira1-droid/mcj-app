@@ -22,7 +22,7 @@
 // IMPORTANTE: sempre que este arquivo OU os arquivos do app shell abaixo
 // mudarem de forma relevante, aumente CACHE_VERSION (ex.: 'v2') para forçar
 // a limpeza do cache antigo em todos os aparelhos.
-const CACHE_VERSION = 'mcj-apontamento-v9';
+const CACHE_VERSION = 'mcj-apontamento-v10';
 
 const APP_SHELL = [
   './',

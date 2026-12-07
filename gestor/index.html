@@ -194,6 +194,92 @@
     </main>
   </div>
 
+  <!-- MODAL: ABRIR / EDITAR / EXCLUIR UMA ORDEM DE SERVIÇO -->
+  <div id="osModalOverlay" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-start justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl my-4">
+      <div class="flex items-center justify-between gap-2 px-5 py-4 border-b border-slate-200 sticky top-0 bg-white rounded-t-2xl">
+        <h2 class="font-extrabold text-mcj-navy text-sm uppercase flex items-center gap-2"><i class="fa-solid fa-file-lines text-mcj-amber"></i> Ordem de Serviço</h2>
+        <button type="button" onclick="fecharModalOS()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none px-2">&times;</button>
+      </div>
+
+      <div class="px-5 py-4 space-y-5" id="osModalConteudo">
+        <!-- Dados da OS -->
+        <div>
+          <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-2">Dados da OS</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label>Status</label>
+              <select id="osmStatus">
+                <option value="aberta">Aberta</option>
+                <option value="em_execucao">Em execução</option>
+                <option value="concluida">Concluída</option>
+                <option value="cancelada">Cancelada</option>
+              </select>
+            </div>
+            <div><label>Cliente</label><input type="text" id="osmCliente"></div>
+            <div><label>Local</label><input type="text" id="osmLocal"></div>
+          </div>
+          <div class="mt-3"><label>O que precisa ser feito</label><textarea id="osmDescricaoSolicitada" rows="2"></textarea></div>
+        </div>
+
+        <!-- Relatório do técnico -->
+        <div class="border-t border-slate-200 pt-4">
+          <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-2">Relatório do técnico <span class="font-normal normal-case text-slate-400">(preenchido pelo app, ou em branco se ainda não foi feito)</span></h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label>Nº do relatório</label><input type="text" id="osmReportNumber"></div>
+            <div><label>Tipo</label>
+              <select id="osmMaintenanceType">
+                <option value="Corretiva">Corretiva</option>
+                <option value="Preventiva">Preventiva</option>
+                <option value="Inspeção">Inspeção</option>
+                <option value="Visita Técnica">Visita Técnica</option>
+              </select>
+            </div>
+            <div><label>Solicitante</label><input type="text" id="osmRequester"></div>
+            <div><label>Local (do relatório)</label><input type="text" id="osmRelLocation"></div>
+            <div><label>Equipamento</label><input type="text" id="osmEquipment"></div>
+            <div></div>
+            <div><label>Início</label><input type="datetime-local" id="osmStartTime"></div>
+            <div><label>Fim</label><input type="datetime-local" id="osmEndTime"></div>
+          </div>
+          <div class="mt-3"><label>Problema identificado</label><textarea id="osmProblemDescription" rows="2"></textarea></div>
+          <div class="mt-3"><label>Serviço realizado</label><textarea id="osmServiceDescription" rows="3"></textarea></div>
+          <div class="mt-3"><label>Parecer / conclusão</label><textarea id="osmConclusionText" rows="2"></textarea></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            <div><label>Assinatura — técnico (nome)</label><input type="text" id="osmTechSignName"></div>
+            <div><label>Assinatura — cliente (nome)</label><input type="text" id="osmClientSignName"></div>
+          </div>
+        </div>
+
+        <!-- Somente leitura: materiais, fotos e assinaturas -->
+        <div class="border-t border-slate-200 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label>Materiais listados no relatório</label>
+            <div id="osmMateriaisRelatorio" class="text-xs text-slate-600"></div>
+          </div>
+          <div>
+            <label>Materiais dados baixa no estoque</label>
+            <div id="osmMateriaisEstoque" class="text-xs text-slate-600"></div>
+          </div>
+        </div>
+        <div>
+          <label>Fotos</label>
+          <div id="osmFotos" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs"></div>
+        </div>
+        <div>
+          <label>Assinaturas</label>
+          <div id="osmAssinaturas" class="text-xs"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-4 border-t border-slate-200 flex flex-wrap items-center gap-2 sticky bottom-0 bg-white rounded-b-2xl">
+        <button type="button" class="btn-amber" onclick="salvarEdicaoOS()"><i class="fa-solid fa-floppy-disk"></i> Salvar alterações</button>
+        <button type="button" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-4 py-2 rounded-xl" onclick="excluirOS()"><i class="fa-solid fa-trash-can"></i> Excluir OS</button>
+        <button type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2" onclick="fecharModalOS()">Fechar</button>
+        <p class="text-[11px] text-slate-400 w-full mt-1">Excluir não devolve automaticamente o material ao estoque — se precisar, registre uma entrada na aba Estoque.</p>
+      </div>
+    </div>
+  </div>
+
 <script>
   const SUPABASE_URL = 'https://nevmnziydsvdxuehusqa.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_qLyKcdNg3MTFm_OqKOLy7g_bLSYFMAr';
@@ -619,7 +705,7 @@
     document.getElementById('osLista').innerHTML = (data||[]).map(os => {
       const tecnico = tecnicosCache.find(t => t.id === os.tecnico_id);
       const ativo = ativosCache.find(a => a.id === os.ativo_id);
-      return `<div class="card cursor-pointer hover:border-mcj-amber transition" onclick="toggleDetalhesOS('${os.id}')">
+      return `<div class="card cursor-pointer hover:border-mcj-amber transition" onclick="abrirDetalhesOS('${os.id}')">
         <div class="flex items-center justify-between gap-2 mb-1">
           <span class="text-[11px] font-extrabold px-2 py-0.5 rounded ${cores[os.status]||''}">${nomes[os.status]||os.status}</span>
           <span class="text-[11px] text-slate-400">${new Date(os.data_abertura).toLocaleDateString('pt-BR')}</span>
@@ -628,34 +714,126 @@
         <div class="text-xs text-slate-600 mb-1">${escapeHtml(os.descricao_solicitada||'')}</div>
         <div class="text-xs text-slate-500"><i class="fa-solid fa-user"></i> ${escapeHtml(tecnico ? tecnico.nome : '-')}${os.cliente ? ' · ' + escapeHtml(os.cliente) : ''}</div>
         ${os.descricao_execucao ? `<div class="text-xs text-emerald-700 mt-2 border-t pt-2"><b>Execução:</b> ${escapeHtml(os.descricao_execucao)}</div>` : ''}
-        <div id="detalhes-os-${os.id}" class="hidden text-xs text-slate-600 mt-2 border-t pt-2"></div>
       </div>`;
     }).join('') || '<p class="text-xs text-slate-400">Nenhuma Ordem de Serviço ainda.</p>';
   }
 
-  async function toggleDetalhesOS(osId) {
-    const painel = document.getElementById('detalhes-os-' + osId);
-    if (!painel) return;
-    if (!painel.classList.contains('hidden')) {
-      painel.classList.add('hidden');
-      return;
-    }
-    painel.classList.remove('hidden');
-    painel.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Carregando materiais...';
+  // ---------- MODAL DE DETALHES/EDIÇÃO DA OS (abre o relatório do técnico,
+  // preenchido ou não, para o gestor editar ou excluir) ----------
+  let osModalAtual = null; // { id, relatorio } da OS carregada no modal
+
+  async function abrirDetalhesOS(osId) {
+    osModalAtual = null;
+    document.getElementById('osModalOverlay').classList.remove('hidden');
     try {
-      if (!materiaisPorOSCache[osId]) {
-        const { data, error } = await sb.rpc('materiais_da_os', { p_os_id: osId });
-        if (error) throw error;
-        materiaisPorOSCache[osId] = data || [];
-      }
-      const itens = materiaisPorOSCache[osId];
-      painel.innerHTML = itens.length
-        ? '<b>Materiais usados:</b><ul class="list-disc pl-4 mt-1">' + itens.map(i => `<li>${escapeHtml(i.nome)} — ${i.quantidade} ${escapeHtml(i.unidade)}</li>`).join('') + '</ul>'
-        : '<i>Nenhum material do estoque registrado nesta OS.</i>';
+      const [{ data: osRows, error: osErr }, { data: materiaisEstoque, error: matErr }] = await Promise.all([
+        sb.rpc('detalhe_os_gestor', { p_gestor_id: sessaoAtual.id, p_os_id: osId }),
+        sb.rpc('materiais_da_os', { p_os_id: osId })
+      ]);
+      if (osErr) throw osErr;
+      if (matErr) throw matErr;
+      if (!osRows || !osRows.length) throw new Error('OS não encontrada.');
+      const os = osRows[0];
+      const relatorio = os.relatorio || {};
+      osModalAtual = { id: os.id, relatorio };
+      preencherModalOS(os, relatorio, materiaisEstoque || []);
     } catch (e) {
-      painel.innerHTML = '<span class="text-rose-600">Não foi possível carregar os materiais.</span>';
       console.error(e);
+      toast('Não foi possível abrir esta Ordem de Serviço: ' + (e.message || e), true);
+      fecharModalOS();
     }
+  }
+
+  function preencherModalOS(os, relatorio, materiaisEstoque) {
+    document.getElementById('osmStatus').value = os.status || 'aberta';
+    document.getElementById('osmCliente').value = os.cliente || '';
+    document.getElementById('osmLocal').value = os.local || '';
+    document.getElementById('osmDescricaoSolicitada').value = os.descricao_solicitada || '';
+
+    document.getElementById('osmReportNumber').value = relatorio.reportNumber || '';
+    document.getElementById('osmMaintenanceType').value = relatorio.maintenanceType || 'Corretiva';
+    document.getElementById('osmRequester').value = relatorio.requester || '';
+    document.getElementById('osmRelLocation').value = relatorio.location || '';
+    document.getElementById('osmEquipment').value = relatorio.equipment || '';
+    document.getElementById('osmStartTime').value = relatorio.startTime || '';
+    document.getElementById('osmEndTime').value = relatorio.endTime || '';
+    document.getElementById('osmProblemDescription').value = relatorio.problemDescription || '';
+    document.getElementById('osmServiceDescription').value = relatorio.serviceDescription || '';
+    document.getElementById('osmConclusionText').value = relatorio.conclusionText || '';
+    document.getElementById('osmTechSignName').value = relatorio.techSignName || '';
+    document.getElementById('osmClientSignName').value = relatorio.clientSignName || '';
+
+    const materiaisRel = Array.isArray(relatorio.materials) ? relatorio.materials : [];
+    document.getElementById('osmMateriaisRelatorio').innerHTML = materiaisRel.length
+      ? '<ul class="list-disc pl-4">' + materiaisRel.map(m => `<li>${escapeHtml(m.desc||'')} — ${escapeHtml(m.qty||'')}</li>`).join('') + '</ul>'
+      : '<i class="text-slate-400">Nenhum material listado no relatório.</i>';
+
+    document.getElementById('osmMateriaisEstoque').innerHTML = materiaisEstoque.length
+      ? '<ul class="list-disc pl-4">' + materiaisEstoque.map(i => `<li>${escapeHtml(i.nome)} — ${i.quantidade} ${escapeHtml(i.unidade)}</li>`).join('') + '</ul>'
+      : '<i class="text-slate-400">Nenhum material do estoque registrado nesta OS.</i>';
+
+    const fotos = Array.isArray(relatorio.photos) ? relatorio.photos : [];
+    document.getElementById('osmFotos').innerHTML = fotos.length
+      ? fotos.map((f, i) => `<div class="border border-slate-200 rounded-xl p-2"><img src="${f.dataUrl}" class="w-full h-28 object-contain rounded-lg bg-slate-50"><p class="text-[11px] text-slate-500 mt-1">${escapeHtml(f.caption || ('Foto ' + (i + 1)))}</p></div>`).join('')
+      : '<i class="text-slate-400">Nenhuma foto anexada.</i>';
+
+    const assinaturas = [];
+    if (relatorio.techSignImg) assinaturas.push(`<div><p class="text-[11px] font-bold text-slate-500 mb-1">Técnico</p><img src="${relatorio.techSignImg}" class="w-full h-20 object-contain bg-white border border-slate-200 rounded-lg"></div>`);
+    if (relatorio.clientSignImg) assinaturas.push(`<div><p class="text-[11px] font-bold text-slate-500 mb-1">Cliente</p><img src="${relatorio.clientSignImg}" class="w-full h-20 object-contain bg-white border border-slate-200 rounded-lg"></div>`);
+    document.getElementById('osmAssinaturas').innerHTML = assinaturas.length
+      ? `<div class="grid grid-cols-2 gap-3">${assinaturas.join('')}</div>`
+      : '<i class="text-slate-400">Sem assinaturas registradas.</i>';
+  }
+
+  function fecharModalOS() {
+    document.getElementById('osModalOverlay').classList.add('hidden');
+    osModalAtual = null;
+  }
+
+  async function salvarEdicaoOS() {
+    if (!osModalAtual) return;
+    const osId = osModalAtual.id;
+    const relatorioAtualizado = {
+      ...osModalAtual.relatorio,
+      reportNumber: document.getElementById('osmReportNumber').value,
+      maintenanceType: document.getElementById('osmMaintenanceType').value,
+      requester: document.getElementById('osmRequester').value,
+      location: document.getElementById('osmRelLocation').value,
+      equipment: document.getElementById('osmEquipment').value,
+      startTime: document.getElementById('osmStartTime').value,
+      endTime: document.getElementById('osmEndTime').value,
+      problemDescription: document.getElementById('osmProblemDescription').value,
+      serviceDescription: document.getElementById('osmServiceDescription').value,
+      conclusionText: document.getElementById('osmConclusionText').value,
+      techSignName: document.getElementById('osmTechSignName').value,
+      clientSignName: document.getElementById('osmClientSignName').value
+    };
+    const { error } = await sb.rpc('atualizar_os_gestor', {
+      p_gestor_id: sessaoAtual.id,
+      p_os_id: osId,
+      p_status: document.getElementById('osmStatus').value,
+      p_cliente: document.getElementById('osmCliente').value.trim(),
+      p_local: document.getElementById('osmLocal').value.trim(),
+      p_descricao_solicitada: document.getElementById('osmDescricaoSolicitada').value,
+      p_relatorio: relatorioAtualizado
+    });
+    if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+    toast('Ordem de Serviço atualizada.');
+    delete materiaisPorOSCache[osId];
+    fecharModalOS();
+    carregarOS();
+  }
+
+  async function excluirOS() {
+    if (!osModalAtual) return;
+    if (!confirm('Tem certeza que quer EXCLUIR esta Ordem de Serviço e seu relatório? Essa ação não pode ser desfeita.')) return;
+    const osId = osModalAtual.id;
+    const { error } = await sb.rpc('excluir_os_gestor', { p_gestor_id: sessaoAtual.id, p_os_id: osId });
+    if (error) { toast('Erro ao excluir: ' + error.message, true); return; }
+    toast('Ordem de Serviço excluída.');
+    delete materiaisPorOSCache[osId];
+    fecharModalOS();
+    carregarOS();
   }
 
   // Confere no banco se o colaborador logado ainda está ativo e ainda é
