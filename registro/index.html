@@ -1001,6 +1001,7 @@
     }
 
     async function abrirOS(os) {
+      if (!(await sessaoAindaValida())) { encerrarSessaoPorBloqueio(); return; }
       try {
         if (os.status === 'aberta') {
           await sb.rpc('iniciar_os', { p_os_id: os.id, p_tecnico_id: sessaoAtual.id });
@@ -1113,6 +1114,11 @@
     // ao fluxo existente e nunca bloqueia o PDF/compartilhamento se falhar.
     async function fecharOsSeAplicavel() {
       if (!currentOsId || !sessaoAtual) return;
+      if (!(await sessaoAindaValida())) {
+        showToast('O PDF foi gerado, mas seu acesso foi bloqueado/removido pelo gestor — a OS não pôde ser fechada automaticamente. Avise o gestor.', true);
+        encerrarSessaoPorBloqueio();
+        return;
+      }
       try {
         const descricao = document.getElementById('serviceDescription').value;
         const materiais = coletarBaixaEstoque();
@@ -1132,12 +1138,38 @@
       }
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    // Confere no banco se o colaborador logado ainda está ativo. Usado tanto
+    // ao reabrir o app com uma sessão salva quanto antes de ações
+    // importantes (abrir/fechar OS) — assim, se o gestor bloquear ou excluir
+    // alguém que já estava com o app aberto, o acesso cai na hora.
+    async function sessaoAindaValida() {
+      if (!sessaoAtual) return false;
+      try {
+        const { data, error } = await sb.rpc('verificar_sessao', { p_colaborador_id: sessaoAtual.id });
+        if (error) throw error;
+        return !!(data && data.length > 0 && data[0].ativo !== false);
+      } catch (e) {
+        console.warn('Não foi possível confirmar a sessão (seguindo offline):', e);
+        return true; // falha de rede não deve travar quem já está logado
+      }
+    }
+
+    async function encerrarSessaoPorBloqueio() {
+      fazerLogout();
+      showToast('Seu acesso foi bloqueado ou removido pelo gestor. Fale com ele para mais informações.', true);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
       const salva = localStorage.getItem(SESSAO_KEY);
       if (salva) {
         try {
           sessaoAtual = JSON.parse(salva);
-          entrarNoApp();
+          if (await sessaoAindaValida()) {
+            entrarNoApp();
+          } else {
+            sessaoAtual = null;
+            localStorage.removeItem(SESSAO_KEY);
+          }
         } catch (e) {
           localStorage.removeItem(SESSAO_KEY);
         }
