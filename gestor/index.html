@@ -1484,6 +1484,31 @@
     carregarOrcamentos();
   }
 
+  // Troca o título da página pelo nome que o orçamento/OS deve ter como
+  // arquivo (ex.: "Cliente_Local_07-12-2026") só durante o diálogo de
+  // impressão — é o título da página que o navegador sugere como nome do
+  // PDF em "Salvar como". Restaura o título original (ex.: "Painel do
+  // Gestor | MCJ...") assim que o diálogo fecha, ou depois de um tempo,
+  // por segurança.
+  function imprimirComoArquivo(...partesNome) {
+    const tituloOriginal = document.title;
+    const hoje = new Date();
+    const dataArquivo = [hoje.getDate(), hoje.getMonth() + 1, hoje.getFullYear()]
+      .map(n => String(n).padStart(2, '0')).join('-');
+    const nomeArquivo = [...partesNome, dataArquivo]
+      .map(p => (p || '').trim())
+      .filter(Boolean)
+      .join('_')
+      .replace(/[\\/:*?"<>|]+/g, '')
+      .replace(/\s+/g, '_') || 'Documento';
+    document.title = nomeArquivo;
+    let restaurado = false;
+    const restaurar = () => { if (!restaurado) { restaurado = true; document.title = tituloOriginal; } };
+    window.addEventListener('afterprint', restaurar, { once: true });
+    window.print();
+    setTimeout(restaurar, 3000);
+  }
+
   // Salva (cria ou atualiza) o orçamento com o que está no formulário agora e
   // SÓ DEPOIS monta a área de impressão e abre o diálogo do navegador — assim
   // todo PDF gerado também fica salvo e consultável na aba Orçamentos.
@@ -1557,7 +1582,7 @@
           <div style="border-top:1px solid #94A3B8;padding-top:4px;width:45%;">MCJ Eletrônica Industrial</div>
         </div>
       </div>`;
-    window.print();
+    imprimirComoArquivo(cliente, local);
   }
 
   // ---------- ORDENS DE SERVIÇO ----------
@@ -2055,7 +2080,7 @@
 
     const status = document.getElementById('osmStatus').value;
     const tipo = document.getElementById('osmTipo').value;
-    const cliente = document.getElementById('osmCliente').value.trim() || '(cliente não informado)';
+    const cliente = document.getElementById('osmCliente').value.trim();
     const local = document.getElementById('osmLocal').value.trim();
     const descricaoSolicitada = document.getElementById('osmDescricaoSolicitada').value.trim();
 
@@ -2115,7 +2140,7 @@
         <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:12px;">
           ${linhaInfo('Status', OSM_NOMES_STATUS[status] || status)}
           ${linhaInfo('Tipo', tipo)}
-          ${linhaInfo('Cliente', cliente)}
+          ${linhaInfo('Cliente', cliente || '(cliente não informado)')}
           ${linhaInfo('Local', local)}
         </table>
         ${descricaoSolicitada ? `<div style="margin-bottom:14px;"><div style="font-weight:700;font-size:12px;margin-bottom:2px;">O que precisa ser feito</div><div style="font-size:12px;">${escapeHtml(descricaoSolicitada)}</div></div>` : ''}
@@ -2138,7 +2163,7 @@
         ${fotosHtml}
         ${assinaturasHtml}
       </div>`;
-    window.print();
+    imprimirComoArquivo(cliente, local);
   }
 
   async function salvarEdicaoOS() {
