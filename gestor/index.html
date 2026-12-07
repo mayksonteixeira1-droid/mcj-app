@@ -432,6 +432,10 @@
             <div id="pcChartStatus"></div>
           </div>
           <div class="pc-chart-card">
+            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-file-invoice-dollar text-mcj-amber"></i> Orçamentos por Status</h3>
+            <div id="pcChartOrcamentos"></div>
+          </div>
+          <div class="pc-chart-card">
             <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-building text-mcj-amber"></i> Ordens por Cliente</h3>
             <div id="pcChartCliente"></div>
           </div>
@@ -442,10 +446,6 @@
           <div class="pc-chart-card">
             <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-map-location-dot text-mcj-amber"></i> Volume por Local/Área</h3>
             <div id="pcChartLocal"></div>
-          </div>
-          <div class="pc-chart-card">
-            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-file-invoice-dollar text-mcj-amber"></i> Orçamentos por Status</h3>
-            <div id="pcChartOrcamentos"></div>
           </div>
         </div>
         <p class="text-[11px] text-slate-400 text-center">Dica: clique em uma fatia ou barra para filtrar o painel por ela (clique de novo para remover o filtro).</p>
@@ -2034,13 +2034,62 @@
 
     // Orçamentos por status — não depende dos filtros de OS acima (são
     // registros diferentes); mostra, num único gráfico, a quantidade de
-    // orçamentos em cada status.
-    const mapaOrcStatus = {};
+    // orçamentos em cada status, clicável para ir direto à lista filtrada.
+    renderOrcamentosStatusChart();
+  }
+
+  const ORC_STATUS_TAB = {
+    pendente: 'orcamentos-pendentes', aprovado: 'orcamentos-aprovados',
+    reprovado: 'orcamentos-reprovados', cancelado: 'orcamentos-cancelados'
+  };
+  const ORC_STATUS_CORES = { pendente: '#F7B519', aprovado: '#1E8E5A', reprovado: '#C0392B', cancelado: '#64748B' };
+
+  function irParaOrcamentosStatus(status) {
+    mudarAba(ORC_STATUS_TAB[status] || 'orcamentos-novo');
+  }
+
+  function renderOrcamentosStatusChart() {
+    const el = document.getElementById('pcChartOrcamentos');
+    const ordem = ['pendente', 'aprovado', 'reprovado', 'cancelado'];
+    const porStatus = {};
     orcamentosCache.forEach(o => {
-      const label = ORC_NOMES_STATUS[o.status] || o.status || 'Não informado';
-      mapaOrcStatus[label] = (mapaOrcStatus[label] || 0) + 1;
+      const st = o.status || 'pendente';
+      (porStatus[st] = porStatus[st] || []).push(o.cliente || '(sem cliente)');
     });
-    renderDonutSVG('pcChartOrcamentos', mapaOrcStatus, null, null);
+    const entries = ordem.filter(st => porStatus[st]?.length);
+    const total = entries.reduce((s, st) => s + porStatus[st].length, 0);
+    if (!total) { el.innerHTML = '<p class="text-xs text-slate-400 text-center py-10">Nenhum orçamento cadastrado.</p>'; return; }
+    const r = 66, c = 2 * Math.PI * r;
+    let offset = 0;
+    const circles = entries.map(st => {
+      const valor = porStatus[st].length;
+      const dash = (valor / total) * c;
+      const circle = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="${ORC_STATUS_CORES[st]}" stroke-width="24" stroke-dasharray="${dash} ${(c - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 90 90)" class="pc-slice" onclick="irParaOrcamentosStatus('${st}')"><title>${ORC_NOMES_STATUS[st]}: ${valor}</title></circle>`;
+      offset += dash;
+      return circle;
+    }).join('');
+    const legenda = entries.map(st => {
+      const valor = porStatus[st].length;
+      const clientes = [...new Set(porStatus[st])].join(', ');
+      return `
+      <div class="pc-legend-item items-start" onclick="irParaOrcamentosStatus('${st}')" title="Ver orçamentos ${ORC_NOMES_STATUS[st].toLowerCase()}">
+        <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0 mt-0.5" style="background:${ORC_STATUS_CORES[st]}"></span>
+        <span class="min-w-0">
+          <span class="block"><span class="font-semibold">${ORC_NOMES_STATUS[st]}</span> <span class="text-slate-400">(${valor})</span></span>
+          <span class="block text-[10px] text-slate-400 truncate" title="${escapeHtml(clientes)}">${escapeHtml(clientes)}</span>
+        </span>
+      </div>`;
+    }).join('');
+    el.innerHTML = `<div class="flex items-center gap-5 flex-wrap">
+      <div class="relative shrink-0" style="width:150px;height:150px;">
+        <svg viewBox="0 0 180 180" width="150" height="150">${circles}</svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <span class="text-xl font-extrabold text-mcj-navy leading-none">${total}</span>
+          <span class="text-[9px] text-slate-400 uppercase font-bold tracking-wide">Total</span>
+        </div>
+      </div>
+      <div class="space-y-1.5 flex-1 min-w-[8rem]">${legenda}</div>
+    </div>`;
   }
 
   // ---------- MODAL DE DETALHES/EDIÇÃO DA OS (abre o relatório do técnico,
