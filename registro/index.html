@@ -322,6 +322,12 @@
   <!-- ==================== CONTEÚDO PRINCIPAL (FORMULÁRIO DE CAMPO) ==================== -->
   <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-6 py-6 space-y-5 no-print">
 
+    <!-- Deixa bem visível se este atendimento está vinculado a uma OS do
+         Painel do Gestor (ao gerar o relatório, fecha a OS e desconta o
+         estoque) ou se é avulso (não mexe em nenhuma OS). Evita confusão na
+         hora de testar/usar. -->
+    <div id="osVinculoBanner" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2"></div>
+
     <!-- Banner de relatórios aguardando sincronização com o Drive (offline ou
          falha anterior). Fica escondido quando a fila está vazia. O app tenta
          sincronizar sozinho assim que a conexão voltar; este botão é a forma
@@ -1019,6 +1025,7 @@
       document.getElementById('problemDescription').value = os.descricao_solicitada || '';
       ativarModoComOS();
       document.getElementById('osListOverlay').classList.add('hidden');
+      atualizarBannerOS();
     }
 
     function abrirFormularioAvulso() {
@@ -1027,6 +1034,23 @@
       document.getElementById('estoqueSection').classList.add('hidden');
       document.getElementById('osListOverlay').classList.add('hidden');
       aplicarTecnicoLogado();
+      atualizarBannerOS();
+    }
+
+    // Deixa visível, no topo do formulário, se este atendimento está
+    // vinculado a uma OS (vai fechá-la e descontar estoque ao gerar o
+    // relatório) ou é avulso (não mexe em nenhuma OS).
+    function atualizarBannerOS() {
+      const banner = document.getElementById('osVinculoBanner');
+      if (!banner) return;
+      banner.classList.remove('hidden');
+      if (currentOsId) {
+        banner.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2 bg-emerald-50 border-2 border-emerald-300 text-emerald-900';
+        banner.innerHTML = '<i class="fa-solid fa-link"></i> Atendimento vinculado a uma Ordem de Serviço — ao gerar o relatório, a OS será fechada e o estoque usado será descontado automaticamente.';
+      } else {
+        banner.className = 'rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2 bg-amber-50 border-2 border-amber-300 text-amber-900';
+        banner.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Atendimento avulso (sem OS vinculada) — gerar o relatório NÃO fecha nenhuma OS nem desconta estoque.';
+      }
     }
 
     function resetarFormularioParaNovoAtendimento() {
