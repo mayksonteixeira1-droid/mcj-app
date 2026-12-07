@@ -717,8 +717,41 @@
         { tab: 'colaboradores', label: 'Colaboradores' },
         { tab: 'fornecedores', label: 'Fornecedores' },
       ] },
-    { tab: 'orcamentos', label: 'Orçamentos', icon: 'fa-file-invoice-dollar' },
+    { key: 'orcamentos-cat', label: 'Orçamentos', icon: 'fa-file-invoice-dollar', items: [
+        { tab: 'orcamentos-novo', label: 'Novo Orçamento' },
+        { tab: 'orcamentos-aprovados', label: 'Orçamentos Aprovados' },
+        { tab: 'orcamentos-reprovados', label: 'Orçamentos Reprovados' },
+        { tab: 'orcamentos-cancelados', label: 'Orçamentos Cancelados' },
+      ] },
   ];
+
+  // As 4 sub-abas de Orçamentos acima são "virtuais": todas mostram a mesma
+  // seção (tab-orcamentos), só muda o que acontece ao entrar nela — abrir um
+  // formulário em branco ou já filtrar a lista por um status. Veja mudarAba().
+  const ORC_SUBABA_SECAO_REAL = 'orcamentos';
+  const ORC_SUBABA_ACOES = {
+    'orcamentos-novo': () => {
+      cancelarEdicaoOrcamento();
+      const filtro = document.getElementById('orcFiltroStatus');
+      if (filtro) filtro.value = '';
+      renderOrcamentos();
+    },
+    'orcamentos-aprovados': () => {
+      const filtro = document.getElementById('orcFiltroStatus');
+      if (filtro) filtro.value = 'aprovado';
+      renderOrcamentos();
+    },
+    'orcamentos-reprovados': () => {
+      const filtro = document.getElementById('orcFiltroStatus');
+      if (filtro) filtro.value = 'reprovado';
+      renderOrcamentos();
+    },
+    'orcamentos-cancelados': () => {
+      const filtro = document.getElementById('orcFiltroStatus');
+      if (filtro) filtro.value = 'cancelado';
+      renderOrcamentos();
+    },
+  };
   const navCategoriasAbertas = new Set();
 
   function renderSidebar() {
@@ -774,8 +807,9 @@
   }
 
   function mudarAba(nome) {
+    const secaoReal = ORC_SUBABA_ACOES[nome] ? ORC_SUBABA_SECAO_REAL : nome;
     document.querySelectorAll('[id^="tab-"]').forEach(s => s.classList.add('hidden'));
-    document.getElementById('tab-' + nome).classList.remove('hidden');
+    document.getElementById('tab-' + secaoReal).classList.remove('hidden');
 
     document.querySelectorAll('.nav-cat-btn.direct').forEach(b => b.classList.toggle('active', b.dataset.tab === nome));
     document.querySelectorAll('.nav-sub-item').forEach(b => b.classList.toggle('active', b.dataset.tab === nome));
@@ -790,6 +824,10 @@
     const item = todosItens.find(it => it.tab === nome);
     const breadcrumb = document.getElementById('breadcrumbAtual');
     if (breadcrumb && item) breadcrumb.textContent = item.label;
+
+    // Sub-abas virtuais de Orçamentos: abre um formulário em branco ou já
+    // filtra a lista por status, conforme o item clicado no menu.
+    if (ORC_SUBABA_ACOES[nome]) ORC_SUBABA_ACOES[nome]();
 
     // No celular, navegar fecha o menu lateral.
     if (window.innerWidth < 1024) {
@@ -1428,17 +1466,38 @@
     carregarOrcamentos();
   }
 
-  // Monta a área de impressão a partir do que está no formulário agora (não
-  // precisa ter salvado ainda) e abre o diálogo de impressão do navegador —
-  // de lá o gestor escolhe "Salvar como PDF" ou imprimir direto.
-  function gerarPdfOrcamento() {
-    const cliente = document.getElementById('orcCliente').value.trim() || '(cliente não informado)';
+  // Salva (cria ou atualiza) o orçamento com o que está no formulário agora e
+  // SÓ DEPOIS monta a área de impressão e abre o diálogo do navegador — assim
+  // todo PDF gerado também fica salvo e consultável na aba Orçamentos.
+  async function gerarPdfOrcamento() {
+    const cliente = document.getElementById('orcCliente').value.trim();
     const local = document.getElementById('orcLocal').value.trim();
     const status = document.getElementById('orcStatus').value;
     const justificativa = document.getElementById('orcJustificativa').value.trim();
     const itens = orcItensAtual.filter(it => (it.descricao || '').trim() || (it.quantidade || 0) > 0 || (it.valor_unitario || 0) > 0);
+    if (!cliente) { toast('Informe o cliente antes de gerar o PDF.'); return; }
     if (!itens.length) { toast('Adicione ao menos um item antes de gerar o PDF.'); return; }
     const total = calcularTotalOrcamento();
+
+    if (editandoOrcamentoId) {
+      const { error } = await sb.rpc('editar_orcamento', {
+        p_gestor_id: sessaoAtual.id, p_orcamento_id: editandoOrcamentoId, p_cliente: cliente, p_local: local,
+        p_itens: itens, p_valor_total: total, p_status: status, p_justificativa: justificativa
+      });
+      if (error) { toast('Não foi possível salvar o orçamento: ' + error.message, true); return; }
+    } else {
+      const { data, error } = await sb.rpc('criar_orcamento', {
+        p_gestor_id: sessaoAtual.id, p_cliente: cliente, p_local: local,
+        p_itens: itens, p_valor_total: total, p_status: status, p_justificativa: justificativa
+      });
+      if (error) { toast('Não foi possível salvar o orçamento: ' + error.message, true); return; }
+      editandoOrcamentoId = data;
+      document.getElementById('orcFormTitulo').innerHTML = '<i class="fa-solid fa-pen text-mcj-amber"></i> Editar orçamento';
+      document.getElementById('orcCancelarBtn').classList.remove('hidden');
+      document.getElementById('orcExcluirBtn').classList.remove('hidden');
+    }
+    await carregarOrcamentos();
+
     const hoje = new Date().toLocaleDateString('pt-BR');
 
     const linhas = itens.map(it => `
@@ -1510,6 +1569,17 @@
 
   function relatoriosBase() {
     return osCache.filter(os => os.tem_relatorio);
+  }
+
+  // Um relatório só conta como "finalizado" pelo técnico quando a OS foi
+  // concluída e os campos principais do relatório foram preenchidos — usado
+  // para a aba Relatórios não listar OS ainda abertas/em execução ou com
+  // relatório pela metade.
+  function relatorioCompleto(os) {
+    return os.status === 'concluida' && !!(
+      os.relatorio_numero && os.relatorio_requester && os.relatorio_location &&
+      os.relatorio_equipment && os.relatorio_start_time && os.relatorio_end_time
+    );
   }
 
   // Duração em minutos a partir dos horários de início/fim do relatório
@@ -1634,6 +1704,7 @@
     const nomes = { aberta:'Aberta', em_execucao:'Em execução', concluida:'Concluída', cancelada:'Cancelada' };
 
     const lista = relatoriosBase()
+      .filter(relatorioCompleto)
       .filter(os => {
         if (!busca) return true;
         const alvo = [os.relatorio_numero, os.relatorio_tipo, os.cliente, nomeTecnicoOS(os)].join(' ').toLowerCase();
