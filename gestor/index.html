@@ -86,6 +86,7 @@
         <button class="tab-btn" data-tab="ativos" onclick="mudarAba('ativos')">Ativos</button>
         <button class="tab-btn" data-tab="materiais" onclick="mudarAba('materiais')">Estoque</button>
         <button class="tab-btn" data-tab="colaboradores" onclick="mudarAba('colaboradores')">Colaboradores</button>
+        <button class="tab-btn" data-tab="relatorios" onclick="mudarAba('relatorios')">Relatórios</button>
       </div>
     </header>
 
@@ -213,6 +214,15 @@
           </div>
         </div>
         <div id="colaboradoresLista" class="space-y-2 text-xs text-slate-500">Carregando...</div>
+      </section>
+
+      <!-- ABA: RELATÓRIOS -->
+      <section id="tab-relatorios" class="hidden space-y-4">
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-file-lines text-mcj-amber"></i> Relatórios gerados pelos técnicos</h2>
+          <input type="text" id="relatoriosBusca" placeholder="Buscar por nº do relatório, cliente, técnico ou tipo..." oninput="renderRelatorios()">
+        </div>
+        <div id="relatoriosLista" class="space-y-2"></div>
       </section>
 
     </main>
@@ -375,6 +385,7 @@
     // da aba OS, mesmo se carregarOS() tiver terminado antes de carregarColaboradores().
     preencherFiltrosOS();
     renderOS();
+    renderRelatorios();
   }
 
   function mudarAba(nome) {
@@ -742,6 +753,7 @@
     });
     preencherFiltrosOS();
     renderOS();
+    renderRelatorios();
   }
 
   // Monta as opções dos filtros "Colaborador" e "Material" a partir dos
@@ -818,6 +830,41 @@
         ${os.descricao_execucao ? `<div class="text-xs text-emerald-700 mt-2 border-t pt-2"><b>Execução:</b> ${escapeHtml(os.descricao_execucao)}</div>` : ''}
       </div>`;
     }).join('') || '<p class="text-xs text-slate-400">Nenhuma Ordem de Serviço encontrada com esses filtros.</p>';
+  }
+
+  // ---------- RELATÓRIOS (relatórios já gerados pelos técnicos, com busca) ----------
+  function renderRelatorios() {
+    const busca = (document.getElementById('relatoriosBusca')?.value || '').trim().toLowerCase();
+    const cores = { aberta:'bg-sky-100 text-sky-900', em_execucao:'bg-amber-100 text-amber-900', concluida:'bg-emerald-100 text-emerald-900', cancelada:'bg-slate-200 text-slate-600' };
+    const nomes = { aberta:'Aberta', em_execucao:'Em execução', concluida:'Concluída', cancelada:'Cancelada' };
+
+    const nomeTecnico = (os) => {
+      const t = colaboradoresCache.find(x => x.id === os.tecnico_id) || tecnicosCache.find(x => x.id === os.tecnico_id);
+      return t ? t.nome : '';
+    };
+
+    const lista = osCache
+      .filter(os => os.tem_relatorio)
+      .filter(os => {
+        if (!busca) return true;
+        const alvo = [os.relatorio_numero, os.relatorio_tipo, os.cliente, nomeTecnico(os)].join(' ').toLowerCase();
+        return alvo.includes(busca);
+      })
+      .sort((a, b) => new Date(b.data_fechamento || b.data_abertura) - new Date(a.data_fechamento || a.data_abertura));
+
+    document.getElementById('relatoriosLista').innerHTML = lista.map(os => {
+      const ativo = ativosCache.find(a => a.id === os.ativo_id);
+      const data = os.data_fechamento || os.data_abertura;
+      return `<div class="card cursor-pointer hover:border-mcj-amber transition" onclick="abrirDetalhesOS('${os.os_id}')">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-[11px] font-extrabold px-2 py-0.5 rounded ${cores[os.status]||''}">${nomes[os.status]||os.status}</span>
+          <span class="text-[11px] text-slate-400">${data ? new Date(data).toLocaleDateString('pt-BR') : ''}</span>
+        </div>
+        <div class="font-bold text-sm text-mcj-navy">${escapeHtml(os.relatorio_numero || 'Sem nº')}${os.relatorio_tipo ? ' — ' + escapeHtml(os.relatorio_tipo) : ''}</div>
+        <div class="text-xs text-slate-600 mb-1">${escapeHtml(ativo ? ativo.nome : '')}${os.cliente ? ' · ' + escapeHtml(os.cliente) : ''}</div>
+        <div class="text-xs text-slate-500"><i class="fa-solid fa-user"></i> ${escapeHtml(nomeTecnico(os) || '-')}</div>
+      </div>`;
+    }).join('') || '<p class="text-xs text-slate-400">Nenhum relatório encontrado.</p>';
   }
 
   // ---------- MODAL DE DETALHES/EDIÇÃO DA OS (abre o relatório do técnico,
