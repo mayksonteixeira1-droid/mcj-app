@@ -29,11 +29,11 @@
   .card{background:#fff;border:1px solid #CBD5E1;border-radius:1rem;padding:1rem;}
 
   /* ---------- Painel de Controle: filtros discretos + gráficos em destaque ---------- */
-  .pc-filterbar{background:#fff;border:1px solid #CBD5E1;border-radius:.85rem;padding:.6rem .75rem;}
-  .pc-filter{display:flex;flex-direction:column;gap:.15rem;flex:1 1 7.5rem;min-width:7rem;}
-  .pc-filter.pc-filter-busca{flex:2 1 12rem;}
-  .pc-filter label{font-size:.6rem;font-weight:800;color:#94A3B8;text-transform:uppercase;letter-spacing:.03em;margin-bottom:0;}
-  .pc-filter select,.pc-filter input{padding:.4rem .55rem;font-size:.72rem;border-radius:.5rem;}
+  .pc-filterbar{background:#fff;border:1px solid #CBD5E1;border-radius:.85rem;padding:.6rem .75rem;overflow-x:auto;}
+  .pc-filter{display:flex;flex-direction:column;gap:.15rem;flex:1 1 0;min-width:5.5rem;}
+  .pc-filter.pc-filter-busca{flex:1.8 1 0;min-width:7rem;}
+  .pc-filter label{font-size:.6rem;font-weight:800;color:#94A3B8;text-transform:uppercase;letter-spacing:.03em;margin-bottom:0;white-space:nowrap;}
+  .pc-filter select,.pc-filter input{padding:.4rem .5rem;font-size:.7rem;border-radius:.5rem;width:100%;min-width:0;}
   .pc-filter-clear{align-self:center;color:#94A3B8;border:1px solid #CBD5E1;border-radius:.5rem;padding:.45rem .65rem;font-size:.8rem;background:#fff;}
   .pc-filter-clear:hover{color:#C0392B;border-color:#C0392B;background:#FEF2F2;}
   .pc-chart-card{background:#fff;border:1px solid #CBD5E1;border-radius:1rem;padding:1.1rem 1.1rem 1.25rem;border-top:3px solid #F7B519;min-height:13rem;}
@@ -54,12 +54,17 @@
   .orc-status-reprovado{background:#FEE2E2;color:#991B1B;}
   .orc-status-cancelado{background:#E2E8F0;color:#334155;}
 
-  /* ---------- Impressão do orçamento (PDF via diálogo de impressão do navegador) ---------- */
-  #orcamentoPrintArea{display:none;}
+  /* ---------- Impressão de orçamentos e OS (PDF via diálogo de impressão do navegador) ---------- */
+  #printArea{display:none;}
   @media print{
     body *{visibility:hidden;}
-    #orcamentoPrintArea, #orcamentoPrintArea *{visibility:visible;}
-    #orcamentoPrintArea{display:block;position:absolute;top:0;left:0;width:100%;padding:24px;}
+    #printArea, #printArea *{
+      visibility:visible;
+      -webkit-print-color-adjust:exact!important;
+      print-color-adjust:exact!important;
+      color-adjust:exact!important;
+    }
+    #printArea{display:block;position:absolute;top:0;left:0;width:100%;padding:24px;}
   }
 
   /* ---------- Sidebar (modelo Manusis) ---------- */
@@ -235,6 +240,12 @@
       <!-- ABA: MATERIAIS -->
       <section id="tab-materiais" class="hidden space-y-4">
         <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-mcj-amber"></i> Consultar estoque</h2>
+          <input type="text" id="estoqueBusca" placeholder="Busque o material para ver a quantidade em estoque..." oninput="renderMateriais()">
+        </div>
+        <div id="materiaisLista" class="space-y-2"></div>
+
+        <div class="card">
           <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2" id="materialFormTitulo"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar material</h2>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input type="text" id="novoMatNome" placeholder="Nome do material">
@@ -245,9 +256,8 @@
             <button class="btn-amber" onclick="criarMaterial()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
             <button class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2 hidden" id="materialCancelarBtn" onclick="cancelarEdicaoMaterial()">Cancelar edição</button>
           </div>
-          <p class="text-[11px] text-slate-400 mt-2" id="materialDica">Dica: use o botão <i class="fa-solid fa-pen"></i> na lista abaixo para corrigir o saldo ou renomear um material já cadastrado.</p>
+          <p class="text-[11px] text-slate-400 mt-2" id="materialDica">Dica: use o botão <i class="fa-solid fa-pen"></i> na lista acima para corrigir o saldo ou renomear um material já cadastrado.</p>
         </div>
-        <div id="materiaisLista" class="space-y-2"></div>
       </section>
 
       <!-- ABA: ENTRADA DE MATERIAIS -->
@@ -365,7 +375,7 @@
 
       <!-- ABA: PAINEL DE CONTROLE (KPIs + gráficos, com filtros) -->
       <section id="tab-painel" class="hidden space-y-4">
-        <div class="pc-filterbar flex flex-wrap items-end gap-2">
+        <div class="pc-filterbar flex flex-wrap lg:flex-nowrap items-end gap-2">
           <div class="pc-filter"><label>Tipo</label><select id="pcFiltroTipo" onchange="renderPainel()"><option value="">Todos</option></select></div>
           <div class="pc-filter"><label>Status</label>
             <select id="pcFiltroStatus" onchange="renderPainel()">
@@ -412,7 +422,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           <div class="pc-chart-card">
             <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-wrench text-mcj-amber"></i> Tipo de Manutenção</h3>
             <div id="pcChartTipo"></div>
@@ -420,6 +430,10 @@
           <div class="pc-chart-card">
             <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-circle-check text-mcj-amber"></i> Status das Ordens</h3>
             <div id="pcChartStatus"></div>
+          </div>
+          <div class="pc-chart-card">
+            <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-building text-mcj-amber"></i> Ordens por Cliente</h3>
+            <div id="pcChartCliente"></div>
           </div>
           <div class="pc-chart-card">
             <h3 class="font-extrabold text-mcj-navy text-xs uppercase mb-3 flex items-center gap-1.5"><i class="fa-solid fa-user-gear text-mcj-amber"></i> Apontamentos por Técnico</h3>
@@ -505,7 +519,7 @@
   </div>
 
   <!-- ÁREA DE IMPRESSÃO DO ORÇAMENTO (só aparece no modo de impressão/PDF) -->
-  <div id="orcamentoPrintArea"></div>
+  <div id="printArea"></div>
 
   <!-- MODAL: ABRIR / EDITAR / EXCLUIR UMA ORDEM DE SERVIÇO -->
   <div id="osModalOverlay" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-start justify-center p-3 overflow-y-auto">
@@ -595,6 +609,7 @@
       <div class="px-5 py-4 border-t border-slate-200 flex flex-wrap items-center gap-2 sticky bottom-0 bg-white rounded-b-2xl">
         <button type="button" class="btn-amber" onclick="salvarEdicaoOS()"><i class="fa-solid fa-floppy-disk"></i> Salvar alterações</button>
         <button type="button" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-4 py-2 rounded-xl" onclick="excluirOS()"><i class="fa-solid fa-trash-can"></i> Excluir OS</button>
+        <button type="button" class="bg-mcj-navy hover:bg-mcj-dark text-white font-bold px-4 py-2 rounded-xl" onclick="gerarPdfOS()"><i class="fa-solid fa-file-pdf"></i> Ver PDF</button>
         <button type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2" onclick="fecharModalOS()">Fechar</button>
         <p class="text-[11px] text-slate-400 w-full mt-1">Excluir não devolve automaticamente o material ao estoque — se precisar, registre uma entrada na aba Estoque.</p>
       </div>
@@ -871,7 +886,16 @@
     const { data, error } = await sb.rpc('listar_materiais');
     if (error) { console.error(error); return; }
     materiaisCache = data || [];
-    document.getElementById('materiaisLista').innerHTML = materiaisCache.map(m => `
+    renderMateriais();
+    preencherSelectMovMaterial();
+  }
+
+  // Filtra materiaisCache pelo que foi digitado em "Consultar estoque" e
+  // redesenha a lista — chamado tanto ao carregar quanto a cada tecla digitada.
+  function renderMateriais() {
+    const busca = (document.getElementById('estoqueBusca')?.value || '').trim().toLowerCase();
+    const lista = busca ? materiaisCache.filter(m => (m.nome || '').toLowerCase().includes(busca)) : materiaisCache;
+    document.getElementById('materiaisLista').innerHTML = lista.map(m => `
       <div class="card flex items-center justify-between gap-2">
         <div>
           <div class="font-bold text-sm text-mcj-navy">${escapeHtml(m.nome)}</div>
@@ -881,8 +905,9 @@
           <button title="Editar" onclick="editarMaterial('${m.id}')" class="text-sky-700 hover:bg-sky-100 p-2 rounded-lg"><i class="fa-solid fa-pen"></i></button>
           <button title="Excluir" onclick="excluirMaterial('${m.id}')" class="text-rose-700 hover:bg-rose-100 p-2 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>
         </div>
-      </div>`).join('') || '<p class="text-xs text-slate-400">Nenhum material cadastrado ainda.</p>';
-    preencherSelectMovMaterial();
+      </div>`).join('') || (busca
+        ? '<p class="text-xs text-slate-400">Nenhum material encontrado para essa busca.</p>'
+        : '<p class="text-xs text-slate-400">Nenhum material cadastrado ainda.</p>');
   }
 
   function editarMaterial(id) {
@@ -1424,9 +1449,10 @@
         <td style="padding:6px 8px;border:1px solid #CBD5E1;text-align:right;">${formatarMoeda((it.quantidade || 0) * (it.valor_unitario || 0))}</td>
       </tr>`).join('');
 
-    document.getElementById('orcamentoPrintArea').innerHTML = `
+    document.getElementById('printArea').innerHTML = `
       <div style="font-family:Inter,Arial,sans-serif;color:#1E293B;">
-        <div style="border-bottom:3px solid #F7B519;padding-bottom:10px;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #F7B519;padding-bottom:10px;margin-bottom:16px;">
+          <img src="../registro/icon-192-any.png" style="width:56px;height:56px;border-radius:12px;">
           <div style="font-size:20px;font-weight:800;color:#1B253B;">MCJ <span style="color:#E09E0B;">Eletrônica Industrial</span></div>
         </div>
         <h2 style="font-size:16px;font-weight:800;color:#1B253B;margin:0 0 4px;">Orçamento</h2>
@@ -1671,13 +1697,13 @@
     const selTipo = document.getElementById('pcFiltroTipo');
     const tipoAtual = selTipo.value;
     const tipos = [...new Set(base.map(os => os.relatorio_tipo).filter(Boolean))].sort();
-    selTipo.innerHTML = '<option value="">Todos os Tipos</option>' + tipos.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    selTipo.innerHTML = '<option value="">Todos</option>' + tipos.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
     selTipo.value = tipoAtual;
 
     const selTecnico = document.getElementById('pcFiltroTecnico');
     const tecnicoAtual = selTecnico.value;
     const idsT = [...new Set(base.map(os => os.tecnico_id).filter(Boolean))];
-    selTecnico.innerHTML = '<option value="">Todos os Técnicos</option>' + idsT.map(id => {
+    selTecnico.innerHTML = '<option value="">Todos</option>' + idsT.map(id => {
       const c = colaboradoresCache.find(x => x.id === id) || tecnicosCache.find(x => x.id === id);
       return `<option value="${id}">${escapeHtml(c ? c.nome : 'Colaborador')}</option>`;
     }).join('');
@@ -1686,7 +1712,7 @@
     const selLocal = document.getElementById('pcFiltroLocal');
     const localAtual = selLocal.value;
     const locais = [...new Set(base.map(os => os.relatorio_location || os.local).filter(Boolean))].sort();
-    selLocal.innerHTML = '<option value="">Todos os Locais</option>' + locais.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+    selLocal.innerHTML = '<option value="">Todos</option>' + locais.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
     selLocal.value = localAtual;
   }
 
@@ -1842,10 +1868,15 @@
     };
     const gTipo = contarPor(os => os.relatorio_tipo);
     const gStatus = contarPor(os => nomesStatus[os.status] || os.status, os => os.status);
+    const gCliente = contarPor(os => os.cliente);
     const gTecnico = contarPor(nomeTecnicoOS, os => os.tecnico_id);
     const gLocal = contarPor(os => os.relatorio_location || os.local);
     renderDonutSVG('pcChartTipo', gTipo.mapa, gTipo.chaves, 'pcFiltroTipo');
     renderDonutSVG('pcChartStatus', gStatus.mapa, gStatus.chaves, 'pcFiltroStatus');
+    // Ainda não existe um filtro dedicado de Cliente na barra de filtros, então
+    // o clique nessa barra joga o nome do cliente no campo de Busca (que já
+    // pesquisa por cliente, entre outros campos).
+    renderBarrasSVG('pcChartCliente', gCliente.mapa, gCliente.chaves, 'pcFiltroBusca');
     renderBarrasSVG('pcChartTecnico', gTecnico.mapa, gTecnico.chaves, 'pcFiltroTecnico');
     renderBarrasSVG('pcChartLocal', gLocal.mapa, gLocal.chaves, 'pcFiltroLocal');
   }
@@ -1921,6 +1952,104 @@
   function fecharModalOS() {
     document.getElementById('osModalOverlay').classList.add('hidden');
     osModalAtual = null;
+  }
+
+  const OSM_NOMES_STATUS = { aberta: 'Aberta', em_execucao: 'Em execução', concluida: 'Concluída', cancelada: 'Cancelada' };
+
+  // Monta a área de impressão com os dados que estão no formulário do modal
+  // agora (mesmo que ainda não tenham sido salvos) e abre o diálogo de
+  // impressão do navegador — de lá o gestor escolhe "Salvar como PDF" ou
+  // imprimir direto.
+  function gerarPdfOS() {
+    if (!osModalAtual) { toast('Abra uma Ordem de Serviço antes de gerar o PDF.'); return; }
+    const relatorio = osModalAtual.relatorio || {};
+
+    const status = document.getElementById('osmStatus').value;
+    const tipo = document.getElementById('osmTipo').value;
+    const cliente = document.getElementById('osmCliente').value.trim() || '(cliente não informado)';
+    const local = document.getElementById('osmLocal').value.trim();
+    const descricaoSolicitada = document.getElementById('osmDescricaoSolicitada').value.trim();
+
+    const reportNumber = document.getElementById('osmReportNumber').value.trim();
+    const maintenanceType = document.getElementById('osmMaintenanceType').value;
+    const requester = document.getElementById('osmRequester').value.trim();
+    const relLocation = document.getElementById('osmRelLocation').value.trim();
+    const equipment = document.getElementById('osmEquipment').value.trim();
+    const startTime = document.getElementById('osmStartTime').value;
+    const endTime = document.getElementById('osmEndTime').value;
+    const problemDescription = document.getElementById('osmProblemDescription').value.trim();
+    const serviceDescription = document.getElementById('osmServiceDescription').value.trim();
+    const conclusionText = document.getElementById('osmConclusionText').value.trim();
+    const techSignName = document.getElementById('osmTechSignName').value.trim();
+    const clientSignName = document.getElementById('osmClientSignName').value.trim();
+
+    const hoje = new Date().toLocaleDateString('pt-BR');
+    const formatarDataHora = v => v ? new Date(v).toLocaleString('pt-BR') : '';
+    const linhaInfo = (label, valor) => valor
+      ? `<tr><td style="padding:3px 8px 3px 0;font-weight:700;width:140px;vertical-align:top;">${label}:</td><td>${escapeHtml(valor)}</td></tr>`
+      : '';
+
+    const fotos = Array.isArray(relatorio.photos) ? relatorio.photos : [];
+    const fotosHtml = fotos.length ? `
+      <div style="margin-top:10px;">
+        <div style="font-weight:700;font-size:12px;margin-bottom:6px;">Fotos</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          ${fotos.map((f, i) => `
+            <div style="width:120px;">
+              <img src="${f.dataUrl}" style="width:100%;height:90px;object-fit:contain;border:1px solid #CBD5E1;border-radius:6px;background:#F4F6F9;">
+              <div style="font-size:9px;color:#64748B;text-align:center;">${escapeHtml(f.caption || ('Foto ' + (i + 1)))}</div>
+            </div>`).join('')}
+        </div>
+      </div>` : '';
+
+    const assinaturasHtml = `
+      <div style="display:flex;justify-content:space-between;margin-top:36px;font-size:11px;color:#64748B;">
+        <div style="width:45%;">
+          ${relatorio.techSignImg ? `<img src="${relatorio.techSignImg}" style="width:100%;height:55px;object-fit:contain;">` : ''}
+          <div style="border-top:1px solid #94A3B8;padding-top:4px;">Técnico${techSignName ? ' — ' + escapeHtml(techSignName) : ''}</div>
+        </div>
+        <div style="width:45%;">
+          ${relatorio.clientSignImg ? `<img src="${relatorio.clientSignImg}" style="width:100%;height:55px;object-fit:contain;">` : ''}
+          <div style="border-top:1px solid #94A3B8;padding-top:4px;">Cliente${clientSignName ? ' — ' + escapeHtml(clientSignName) : ''}</div>
+        </div>
+      </div>`;
+
+    document.getElementById('printArea').innerHTML = `
+      <div style="font-family:Inter,Arial,sans-serif;color:#1E293B;">
+        <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #F7B519;padding-bottom:10px;margin-bottom:16px;">
+          <img src="../registro/icon-192-any.png" style="width:56px;height:56px;border-radius:12px;">
+          <div style="font-size:20px;font-weight:800;color:#1B253B;">MCJ <span style="color:#E09E0B;">Eletrônica Industrial</span></div>
+        </div>
+        <h2 style="font-size:16px;font-weight:800;color:#1B253B;margin:0 0 4px;">Ordem de Serviço${reportNumber ? ' — Nº ' + escapeHtml(reportNumber) : ''}</h2>
+        <p style="font-size:12px;color:#64748B;margin:0 0 14px;">Emitido em ${hoje}</p>
+
+        <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:12px;">
+          ${linhaInfo('Status', OSM_NOMES_STATUS[status] || status)}
+          ${linhaInfo('Tipo', tipo)}
+          ${linhaInfo('Cliente', cliente)}
+          ${linhaInfo('Local', local)}
+        </table>
+        ${descricaoSolicitada ? `<div style="margin-bottom:14px;"><div style="font-weight:700;font-size:12px;margin-bottom:2px;">O que precisa ser feito</div><div style="font-size:12px;">${escapeHtml(descricaoSolicitada)}</div></div>` : ''}
+
+        <div style="border-top:1px solid #CBD5E1;padding-top:10px;margin-top:4px;">
+          <div style="font-weight:800;font-size:12px;color:#1B253B;margin-bottom:6px;">Relatório do técnico</div>
+          <table style="width:100%;border-collapse:collapse;margin-bottom:10px;font-size:12px;">
+            ${linhaInfo('Tipo', maintenanceType)}
+            ${linhaInfo('Solicitante', requester)}
+            ${linhaInfo('Local', relLocation)}
+            ${linhaInfo('Equipamento', equipment)}
+            ${linhaInfo('Início', formatarDataHora(startTime))}
+            ${linhaInfo('Fim', formatarDataHora(endTime))}
+          </table>
+          ${problemDescription ? `<div style="margin-bottom:8px;"><div style="font-weight:700;font-size:12px;">Problema identificado</div><div style="font-size:12px;">${escapeHtml(problemDescription)}</div></div>` : ''}
+          ${serviceDescription ? `<div style="margin-bottom:8px;"><div style="font-weight:700;font-size:12px;">Serviço realizado</div><div style="font-size:12px;">${escapeHtml(serviceDescription)}</div></div>` : ''}
+          ${conclusionText ? `<div style="margin-bottom:8px;"><div style="font-weight:700;font-size:12px;">Parecer / conclusão</div><div style="font-size:12px;">${escapeHtml(conclusionText)}</div></div>` : ''}
+        </div>
+
+        ${fotosHtml}
+        ${assinaturasHtml}
+      </div>`;
+    window.print();
   }
 
   async function salvarEdicaoOS() {
