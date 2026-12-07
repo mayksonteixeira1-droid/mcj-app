@@ -139,7 +139,7 @@
       <!-- ABA: COLABORADORES -->
       <section id="tab-colaboradores" class="hidden space-y-4">
         <div class="card">
-          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar colaborador</h2>
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2" id="colaboradorFormTitulo"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar colaborador</h2>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input type="text" id="novoColNome" placeholder="Nome completo">
             <input type="text" id="novoColPin" placeholder="Senha">
@@ -148,9 +148,12 @@
               <option value="gestor">Gestor</option>
             </select>
           </div>
-          <button class="btn-amber mt-3" onclick="criarColaborador()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+          <div class="flex items-center gap-2 mt-3">
+            <button class="btn-amber" id="colaboradorSalvarBtn" onclick="criarColaborador()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+            <button class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2 hidden" id="colaboradorCancelarBtn" onclick="cancelarEdicaoColaborador()">Cancelar edição</button>
+          </div>
         </div>
-        <div id="colaboradoresLista" class="space-y-2 text-xs text-slate-500">Lista de técnicos usada nas Ordens de Serviço aparece ao abrir uma nova OS.</div>
+        <div id="colaboradoresLista" class="space-y-2 text-xs text-slate-500">Carregando...</div>
       </section>
 
     </main>
@@ -222,7 +225,7 @@
     document.getElementById('loginOverlay').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
     document.getElementById('gestorNome').textContent = sessaoAtual.nome;
-    await Promise.all([carregarAtivos(), carregarTecnicos(), carregarOS(), carregarMateriais()]);
+    await Promise.all([carregarAtivos(), carregarTecnicos(), carregarOS(), carregarMateriais(), carregarColaboradores()]);
   }
 
   function mudarAba(nome) {
@@ -256,11 +259,14 @@
   }
 
   // ---------- TÉCNICOS (para atribuição de OS) ----------
+  // Usa listar_colaboradores (em vez de listar_tecnicos) para já saber quem
+  // está bloqueado e não oferecer no campo de atribuição de OS.
   async function carregarTecnicos() {
-    const { data, error } = await sb.rpc('listar_tecnicos');
+    const { data, error } = await sb.rpc('listar_colaboradores');
     if (error) { console.error(error); return; }
-    tecnicosCache = data || [];
-    document.getElementById('osTecnico').innerHTML = tecnicosCache.map(t => `<option value="${t.id}">${escapeHtml(t.nome)}</option>`).join('') || '<option value="">Nenhum técnico cadastrado</option>';
+    tecnicosCache = (data || []).filter(c => c.papel === 'tecnico');
+    const ativos = tecnicosCache.filter(t => t.ativo !== false);
+    document.getElementById('osTecnico').innerHTML = ativos.map(t => `<option value="${t.id}">${escapeHtml(t.nome)}</option>`).join('') || '<option value="">Nenhum técnico ativo cadastrado</option>';
   }
 
   // ---------- MATERIAIS / ESTOQUE ----------
@@ -286,17 +292,91 @@
   }
 
   // ---------- COLABORADORES ----------
+  let editandoColaboradorId = null;
+  let colaboradoresCache = [];
+
+  async function carregarColaboradores() {
+    const { data, error } = await sb.rpc('listar_colaboradores');
+    if (error) { console.error(error); return; }
+    colaboradoresCache = data || [];
+    document.getElementById('colaboradoresLista').innerHTML = colaboradoresCache.map(c => `
+      <div class="card flex items-center justify-between gap-2 ${c.ativo === false ? 'opacity-60' : ''}">
+        <div>
+          <div class="font-bold text-sm text-mcj-navy">${escapeHtml(c.nome)} ${c.ativo === false ? '<span class="text-[10px] font-extrabold text-rose-600 uppercase">(bloqueado)</span>' : ''}</div>
+          <div class="text-[11px] text-slate-500 uppercase">${c.papel === 'gestor' ? 'Gestor' : 'Técnico'}</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button title="Editar" onclick="editarColaborador('${c.id}')" class="text-sky-700 hover:bg-sky-100 p-2 rounded-lg"><i class="fa-solid fa-pen"></i></button>
+          <button title="${c.ativo === false ? 'Desbloquear' : 'Bloquear'}" onclick="bloquearColaborador('${c.id}', ${c.ativo === false})" class="text-amber-700 hover:bg-amber-100 p-2 rounded-lg"><i class="fa-solid ${c.ativo === false ? 'fa-lock-open' : 'fa-lock'}"></i></button>
+          <button title="Excluir" onclick="excluirColaborador('${c.id}')" class="text-rose-700 hover:bg-rose-100 p-2 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+      </div>`).join('') || '<p class="text-xs text-slate-400">Nenhum colaborador cadastrado ainda.</p>';
+  }
+
+  function editarColaborador(id) {
+    const c = colaboradoresCache.find(x => x.id === id);
+    if (!c) return;
+    editandoColaboradorId = id;
+    document.getElementById('novoColNome').value = c.nome;
+    document.getElementById('novoColPin').value = '';
+    document.getElementById('novoColPin').placeholder = 'Nova senha (deixe em branco para manter)';
+    document.getElementById('novoColPapel').value = c.papel;
+    document.getElementById('colaboradorFormTitulo').innerHTML = '<i class="fa-solid fa-pen text-mcj-amber"></i> Editar colaborador';
+    document.getElementById('colaboradorCancelarBtn').classList.remove('hidden');
+    document.getElementById('novoColNome').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function cancelarEdicaoColaborador() {
+    editandoColaboradorId = null;
+    document.getElementById('novoColNome').value = '';
+    document.getElementById('novoColPin').value = '';
+    document.getElementById('novoColPin').placeholder = 'Senha';
+    document.getElementById('novoColPapel').value = 'tecnico';
+    document.getElementById('colaboradorFormTitulo').innerHTML = '<i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar colaborador';
+    document.getElementById('colaboradorCancelarBtn').classList.add('hidden');
+  }
+
   async function criarColaborador() {
     const nome = document.getElementById('novoColNome').value.trim();
     const senha = document.getElementById('novoColPin').value.trim();
     const papel = document.getElementById('novoColPapel').value;
-    if (!nome || !senha) { toast('Informe o nome e a senha.'); return; }
-    const { error } = await sb.rpc('criar_colaborador', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_senha: senha, p_papel: papel });
-    if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
-    document.getElementById('novoColNome').value = '';
-    document.getElementById('novoColPin').value = '';
-    toast('Colaborador cadastrado com sucesso.');
+
+    if (editandoColaboradorId) {
+      if (!nome) { toast('Informe o nome.'); return; }
+      const { error } = await sb.rpc('editar_colaborador', { p_gestor_id: sessaoAtual.id, p_colaborador_id: editandoColaboradorId, p_nome: nome, p_senha: senha, p_papel: papel });
+      if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+      toast('Colaborador atualizado com sucesso.');
+      cancelarEdicaoColaborador();
+    } else {
+      if (!nome || !senha) { toast('Informe o nome e a senha.'); return; }
+      const { error } = await sb.rpc('criar_colaborador', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_senha: senha, p_papel: papel });
+      if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+      document.getElementById('novoColNome').value = '';
+      document.getElementById('novoColPin').value = '';
+      toast('Colaborador cadastrado com sucesso.');
+    }
     carregarTecnicos();
+    carregarColaboradores();
+  }
+
+  async function bloquearColaborador(id, novoAtivo) {
+    const c = colaboradoresCache.find(x => x.id === id);
+    const acao = novoAtivo ? 'desbloquear' : 'bloquear';
+    if (!confirm(`Tem certeza que quer ${acao} ${c ? c.nome : 'este colaborador'}?`)) return;
+    const { error } = await sb.rpc('bloquear_colaborador', { p_gestor_id: sessaoAtual.id, p_colaborador_id: id, p_ativo: novoAtivo });
+    if (error) { toast('Erro: ' + error.message, true); return; }
+    carregarTecnicos();
+    carregarColaboradores();
+  }
+
+  async function excluirColaborador(id) {
+    const c = colaboradoresCache.find(x => x.id === id);
+    if (!confirm(`Tem certeza que quer EXCLUIR ${c ? c.nome : 'este colaborador'}? Essa ação não pode ser desfeita.`)) return;
+    const { error } = await sb.rpc('excluir_colaborador', { p_gestor_id: sessaoAtual.id, p_colaborador_id: id });
+    if (error) { toast('Não foi possível excluir: ' + error.message, true); return; }
+    if (editandoColaboradorId === id) cancelarEdicaoColaborador();
+    carregarTecnicos();
+    carregarColaboradores();
   }
 
   // ---------- ORDENS DE SERVIÇO ----------
