@@ -24,7 +24,7 @@
 // a limpeza do cache antigo em todos os aparelhos.
 // 08/12: renomeado de 'mcj-apontamento-*' para 'mcj-mobile-*' (app virou
 // "MCJ Mobile") — isso já invalida sozinho qualquer cache antigo.
-const CACHE_VERSION = 'mcj-mobile-v2';
+const CACHE_VERSION = 'mcj-mobile-v3';
 
 const APP_SHELL = [
   './',

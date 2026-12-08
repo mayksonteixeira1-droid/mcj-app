@@ -2171,9 +2171,26 @@
   // agora (mesmo que ainda não tenham sido salvos) e abre o diálogo de
   // impressão do navegador — de lá o gestor escolhe "Salvar como PDF" ou
   // imprimir direto.
-  function gerarPdfOS() {
+  async function gerarPdfOS() {
     if (!osModalAtual) { toast('Abra uma Ordem de Serviço antes de gerar o PDF.'); return; }
     const relatorio = osModalAtual.relatorio || {};
+
+    // Se o técnico já salvou o PDF original no Supabase Storage (relatórios
+    // gerados a partir de 08/12), abre ele diretamente — é o mesmo arquivo
+    // exato gerado no app do técnico (mesmo modelo, fotos e assinaturas),
+    // em vez de recriar aqui uma versão simplificada a partir dos campos.
+    if (relatorio.pdfStoragePath) {
+      try {
+        const { data, error } = await sb.storage.from('relatorios-pdf').createSignedUrl(relatorio.pdfStoragePath, 300);
+        if (error) throw error;
+        window.open(data.signedUrl, '_blank');
+        return;
+      } catch (e) {
+        console.warn('Não foi possível abrir o PDF original do Supabase, gerando versão a partir dos dados:', e);
+        toast('Não encontrei o PDF original salvo — gerando uma versão a partir dos dados do relatório.');
+        // segue para o modelo simplificado abaixo
+      }
+    }
 
     const status = document.getElementById('osmStatus').value;
     const tipo = document.getElementById('osmTipo').value;

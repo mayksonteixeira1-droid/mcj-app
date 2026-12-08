@@ -487,7 +487,7 @@
              ex.: Motorola — abrem direto a galeria em vez de oferecer a
              câmera, diferente do iPhone que sempre oferece as duas opções). -->
         <input type="file" id="photoCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)">
-        <input type="file" id="photoFileInput" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+        <input type="file" id="photoFileInput" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event)">
       </div>
     </section>
 
@@ -849,6 +849,29 @@
     </div>
   </div>
 
+  <!-- MODAL DE CÂMERA AO VIVO — permite tirar várias fotos em sequência sem
+       precisar abrir/fechar o app de câmera do aparelho a cada foto (pedido
+       do usuário, 08/12). Se a câmera ao vivo não estiver disponível no
+       navegador, triggerAddPhotoCamera() cai de volta no seletor padrão
+       (photoCameraInput, uma foto por vez) e este modal nunca é aberto. -->
+  <div id="cameraCaptureModal" class="hidden fixed inset-0 z-[60] bg-black flex flex-col no-print">
+    <div class="relative flex-1 overflow-hidden flex items-center justify-center">
+      <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+      <div id="cameraFlashOverlay" class="hidden absolute inset-0 bg-white pointer-events-none"></div>
+    </div>
+    <div class="bg-black/95 px-5 pt-4 pb-6 flex items-center justify-between gap-4">
+      <span class="text-white text-xs font-semibold flex items-center gap-2 w-24 shrink-0">
+        <i class="fa-solid fa-images text-mcj-amber"></i> <span id="cameraCaptureCount">0</span> foto(s)
+      </span>
+      <button type="button" onclick="capturarFotoDaCameraAoVivo()" aria-label="Tirar foto" class="rounded-full bg-white border-4 border-mcj-amber flex items-center justify-center shadow-xl active:scale-95 transition shrink-0" style="width:72px;height:72px;">
+        <span class="rounded-full bg-mcj-navy block" style="width:54px;height:54px;"></span>
+      </button>
+      <button type="button" onclick="fecharCameraAoVivo()" class="text-mcj-navy font-bold text-xs px-4 py-2.5 rounded-xl bg-mcj-amber hover:brightness-95 transition w-24 text-center shrink-0">
+        Concluir
+      </button>
+    </div>
+  </div>
+
   <!-- MODAL DE INSTRUÇÕES PARA INSTALAR COMO APP -->
   <div id="installGuideModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-mcj-amber space-y-4">
@@ -1111,7 +1134,7 @@
     // Chamado depois que o PDF já foi gerado/salvo com sucesso: fecha a OS
     // (se houver uma vinculada) e desconta o estoque usado. Roda em paralelo
     // ao fluxo existente e nunca bloqueia o PDF/compartilhamento se falhar.
-    async function fecharOsSeAplicavel() {
+    async function fecharOsSeAplicavel(pdfStoragePath) {
       if (!currentOsId || !sessaoAtual) return;
       if (!(await sessaoAindaValida())) {
         showToast('O PDF foi gerado, mas seu acesso foi bloqueado/removido pelo gestor — a OS não pôde ser fechada automaticamente. Avise o gestor.', true);
@@ -1120,6 +1143,11 @@
       }
       try {
         const dadosRelatorio = collectFormData();
+        // Guarda o caminho do PDF original no Supabase Storage dentro do
+        // próprio relatório — é assim que o Painel do Gestor sabe qual
+        // arquivo abrir em "Ver PDF" (o mesmo PDF exato gerado aqui, em vez
+        // de recriar um a partir dos campos).
+        if (pdfStoragePath) dadosRelatorio.pdfStoragePath = pdfStoragePath;
         const descricao = dadosRelatorio.serviceDescription;
         const materiais = coletarBaixaEstoque();
         const { error } = await sb.rpc('fechar_os', {
@@ -1511,12 +1539,21 @@
     // por "Tentar novamente" para reenviar o MESMO item em vez de duplicar.
     let ultimoQueueId = null;
 
-    async function salvarPdfNoSupabase(blob) {
+    // Caminho usado no Supabase Storage para o PDF de uma OS: uma "pasta" por
+    // data + o mesmo nome de arquivo baixado/compartilhado. Calculado uma
+    // única vez em generateAndOpenShareModal() e reaproveitado aqui e em
+    // fecharOsSeAplicavel() (que grava esse mesmo caminho dentro do
+    // relatório, para o Painel do Gestor achar o arquivo depois).
+    function computePdfStoragePath(d) {
+      const dataFormatada = formatDateBR(d.reportDate).replace(/\//g, '-');
+      return `${dataFormatada}/${generatedPdfFileName}`;
+    }
+
+    async function salvarPdfNoSupabase(blob, path) {
       definirBotoesCompartilhamentoHabilitados(false);
       try {
         const d = collectFormData();
-        const dataFormatada = formatDateBR(d.reportDate).replace(/\//g, '-');
-        const path = `${dataFormatada}/${generatedPdfFileName}`;
+        if (!path) path = computePdfStoragePath(d);
 
         // Salva na fila ANTES de tentar enviar: garante que o relatório nunca
         // se perde, esteja o aparelho online ou não — ver bloco "FILA DE
@@ -1972,23 +2009,98 @@
       reader.readAsDataURL(file);
     }
 
-    function triggerAddPhotoCamera() {
-      document.getElementById('photoCameraInput').click();
+    // Câmera ao vivo dentro do próprio app (getUserMedia): permite tirar
+    // várias fotos em sequência (botão do obturador) sem fechar o app e
+    // abrir o app de câmera do aparelho a cada foto. Se não for possível
+    // (navegador sem suporte, permissão negada, HTTP sem TLS etc.), cai de
+    // volta no seletor de câmera padrão — uma foto por vez, mas sempre funciona.
+    let cameraAoVivoStream = null;
+
+    async function triggerAddPhotoCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('photoCameraInput').click();
+        return;
+      }
+      try {
+        cameraAoVivoStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false
+        });
+      } catch (e) {
+        console.warn('Câmera ao vivo indisponível, usando seletor padrão do aparelho:', e);
+        document.getElementById('photoCameraInput').click();
+        return;
+      }
+      const video = document.getElementById('cameraVideo');
+      video.srcObject = cameraAoVivoStream;
+      atualizarContadorCameraAoVivo();
+      document.getElementById('cameraCaptureModal').classList.remove('hidden');
+    }
+
+    function atualizarContadorCameraAoVivo() {
+      const el = document.getElementById('cameraCaptureCount');
+      if (el) el.textContent = String(photos.length);
+    }
+
+    function capturarFotoDaCameraAoVivo() {
+      const video = document.getElementById('cameraVideo');
+      if (!video || !video.videoWidth) return;
+      const MAX_WIDTH = 800, MAX_HEIGHT = 600;
+      let width = video.videoWidth, height = video.videoHeight;
+      if (width > height) {
+        if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+      } else {
+        if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(video, 0, 0, width, height);
+
+      photos.push({ dataUrl: canvas.toDataURL('image/jpeg', 0.78), caption: '' });
+      renderPhotoCards();
+      saveStateToLocalStorage();
+      atualizarContadorCameraAoVivo();
+
+      // Flash rápido de feedback (a foto foi tirada), sem travar o botão.
+      const flash = document.getElementById('cameraFlashOverlay');
+      if (flash) {
+        flash.classList.remove('hidden');
+        setTimeout(() => flash.classList.add('hidden'), 120);
+      }
+    }
+
+    function fecharCameraAoVivo() {
+      if (cameraAoVivoStream) {
+        cameraAoVivoStream.getTracks().forEach(t => t.stop());
+        cameraAoVivoStream = null;
+      }
+      document.getElementById('cameraCaptureModal').classList.add('hidden');
     }
 
     function triggerAddPhotoGaleria() {
       document.getElementById('photoFileInput').click();
     }
 
+    // Aceita um ou vários arquivos de uma vez (seleção múltipla na galeria).
+    // Processa em sequência, na ordem escolhida, para não sobrecarregar o
+    // aparelho comprimindo tudo ao mesmo tempo.
     function handlePhotoUpload(event) {
-      const file = event.target.files[0];
+      const files = Array.from(event.target.files || []);
       event.target.value = '';
-      if (!file) return;
-      compressImageFile(file, (compressedDataUrl) => {
-        photos.push({ dataUrl: compressedDataUrl, caption: '' });
-        renderPhotoCards();
-        saveStateToLocalStorage();
-      });
+      if (files.length === 0) return;
+      let i = 0;
+      function proximoArquivo() {
+        if (i >= files.length) return;
+        const file = files[i++];
+        compressImageFile(file, (compressedDataUrl) => {
+          photos.push({ dataUrl: compressedDataUrl, caption: '' });
+          renderPhotoCards();
+          saveStateToLocalStorage();
+          proximoArquivo();
+        });
+      }
+      proximoArquivo();
     }
 
     function updatePhotoCaption(index, value) {
@@ -2696,10 +2808,11 @@
       try {
         await buildPdfBlob();
         document.getElementById('pdfReadyBadge').innerHTML = `<i class="fa-solid fa-circle-check"></i> PDF Pronto (${generatedPdfFileName})`;
+        const pdfStoragePath = computePdfStoragePath(collectFormData());
         // Salva automaticamente uma cópia no Supabase Storage.
-        salvarPdfNoSupabase(generatedPdfBlob);
+        salvarPdfNoSupabase(generatedPdfBlob, pdfStoragePath);
         // Fecha a Ordem de Serviço vinculada (se houver) e desconta o estoque usado.
-        fecharOsSeAplicavel();
+        fecharOsSeAplicavel(pdfStoragePath);
       } catch (e) {
         console.warn('Falha ao pré-gerar blob:', e);
       }
