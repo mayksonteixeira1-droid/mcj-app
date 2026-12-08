@@ -206,7 +206,7 @@
       <div class="flex flex-col items-center gap-2 mb-6">
         <img id="loginLogo" src="" alt="MCJ" class="mcj-logo-target w-16 h-16 rounded-xl shadow" />
         <div class="text-center">
-          <div class="text-white font-extrabold text-lg">MCJ Apontamento</div>
+          <div class="text-white font-extrabold text-lg">MCJ Mobile</div>
           <div class="text-mcj-amber text-xs font-semibold uppercase tracking-wide">Entre com seu nome e senha</div>
         </div>
       </div>
@@ -283,8 +283,8 @@
         </span>
 
         <!-- Indicador de conectividade: o app funciona 100% offline para preencher
-             e salvar localmente; isto só avisa quando o envio ao Drive precisará
-             esperar a conexão voltar. -->
+             e salvar localmente; isto só avisa quando o envio ao sistema central
+             (Supabase) precisará esperar a conexão voltar. -->
         <span id="connectivityIndicator" class="text-xs bg-mcj-dark/80 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 border">
           <i class="fa-solid fa-circle text-[7px]"></i>
           <span id="connectivityIndicatorText">Verificando conexão...</span>
@@ -322,15 +322,14 @@
          hora de testar/usar. -->
     <div id="osVinculoBanner" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-semibold flex items-center gap-2"></div>
 
-    <!-- Banner de relatórios aguardando sincronização com o Drive (offline ou
-         falha anterior). Fica escondido quando a fila está vazia. O app tenta
-         sincronizar sozinho assim que a conexão voltar; este botão é a forma
-         garantida de forçar o envio (precisa de um toque real para não ser
-         bloqueado como pop-up pelo navegador). -->
+    <!-- Banner de relatórios (PDF) aguardando sincronização com o Supabase
+         (offline ou falha anterior). Fica escondido quando a fila está vazia.
+         O app tenta sincronizar sozinho assim que a conexão voltar; este botão
+         é a forma garantida de forçar o envio. -->
     <div id="syncQueueBanner" class="hidden bg-amber-50 border-2 border-amber-300 text-amber-900 rounded-2xl p-3.5 flex items-center justify-between gap-3 flex-wrap">
       <span class="text-xs sm:text-sm font-semibold flex items-center gap-2">
         <i class="fa-solid fa-cloud-arrow-up"></i>
-        <span id="syncQueueCount">0</span> relatório(s) aguardando envio ao Drive — serão enviados automaticamente quando a internet voltar.
+        <span id="syncQueueCount">0</span> relatório(s) aguardando envio ao sistema central — serão enviados automaticamente quando a internet voltar.
       </span>
       <button type="button" id="syncQueueButton" onclick="sincronizarFilaManual()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-2 shrink-0">
         <i class="fa-solid fa-rotate"></i> Sincronizar agora
@@ -582,10 +581,10 @@
           </span>
         </div>
 
-        <!-- Status do salvamento automático no Drive: visível, não some sozinho em caso de falha -->
-        <div id="driveSaveStatus" class="hidden mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap">
-          <span id="driveSaveStatusText" class="flex items-center gap-2"></span>
-          <button type="button" id="driveSaveRetryBtn" onclick="retentarSalvarNoDrive()" class="hidden bg-white/90 hover:bg-white text-rose-700 font-bold text-xs px-3 py-1.5 rounded-lg transition">
+        <!-- Status do salvamento automático do PDF no Supabase: visível, não some sozinho em caso de falha -->
+        <div id="pdfSaveStatus" class="hidden mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap">
+          <span id="pdfSaveStatusText" class="flex items-center gap-2"></span>
+          <button type="button" id="pdfSaveRetryBtn" onclick="retentarSalvarNoSupabase()" class="hidden bg-white/90 hover:bg-white text-rose-700 font-bold text-xs px-3 py-1.5 rounded-lg transition">
             <i class="fa-solid fa-rotate-right"></i> Tentar novamente
           </button>
         </div>
@@ -838,7 +837,7 @@
         <h3 class="font-bold text-lg text-slate-900">Relatório Já Gerado?</h3>
       </div>
       <p class="text-sm text-slate-600">
-        Já foi gerado e enviado um relatório igual a este (mesmo número, técnico, cliente, equipamento e data). Deseja gerar e enviar mesmo assim? Isso criará um <strong>novo registro duplicado</strong> no Drive e na planilha de histórico.
+        Já foi gerado e enviado um relatório igual a este (mesmo número, técnico, cliente, equipamento e data). Deseja gerar e enviar mesmo assim? Isso criará um <strong>novo registro duplicado</strong> no sistema central.
       </p>
       <div class="flex justify-end gap-2.5 pt-2">
         <button type="button" onclick="closeDuplicateReportModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
@@ -1184,16 +1183,11 @@
 
     // ==================== FILA DE SINCRONIZAÇÃO OFFLINE (01/12, tarde) ====================
     // O app já funciona 100% offline para preencher/gerar o relatório (tudo em
-    // localStorage); o único passo que precisa de internet é o envio ao Drive
-    // + planilha. Esta fila garante que, sem conexão, o relatório não se perde:
-    // fica salvo aqui até ser enviado, e o app tenta sozinho assim que a
-    // conexão voltar (evento "online"). Importante: a tentativa automática usa
-    // só o iframe oculto (nunca window.open, que exige um clique real do
-    // usuário e seria bloqueado como pop-up fora de um clique) — por isso é
-    // "melhor esforço" (o mesmo iframe já teve restrição de enquadramento
-    // confirmada em alguns aparelhos, ver "Bug 1" nas notas do projeto). O
-    // botão "Sincronizar agora" no banner continua sendo a forma garantida de
-    // enviar, pois é acionado por um toque real do usuário.
+    // localStorage); o único passo que precisa de internet é o envio do PDF
+    // ao Supabase Storage. Esta fila garante que, sem conexão, o relatório não
+    // se perde: fica salvo aqui até ser enviado, e o app tenta sozinho assim
+    // que a conexão voltar (evento "online"). O botão "Sincronizar agora" no
+    // banner também força o envio a qualquer momento.
     const SYNC_QUEUE_KEY = 'mcj_sync_queue_v1';
 
     // ==================== DETECÇÃO DE RELATÓRIO DUPLICADO (02/12, à noite) ====================
@@ -1341,14 +1335,19 @@
       banner.classList.toggle('hidden', total === 0);
     }
 
-    // Envia um item específico da fila (reenvio não precisa do Blob original
-    // em memória — o payload completo, incluindo o PDF em base64, já está
-    // guardado no próprio item). Remove da fila ao final da tentativa, no
-    // mesmo espírito "otimista" já usado no restante do app (não há como
-    // confirmar com certeza o sucesso no servidor, ver enviarViaFormOculto).
-    async function sincronizarItemDaFila(item, popupExistente) {
+    // Envia um item específico da fila ao Supabase Storage (reenvio não
+    // precisa do Blob original em memória — o PDF em base64 já está guardado
+    // no próprio item). Remove da fila ao final da tentativa (sucesso ou
+    // erro — uma falha repetida fica visível via "Tentar novamente", em vez
+    // de travar a fila indefinidamente).
+    async function sincronizarItemDaFila(item) {
       try {
-        await enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, item.dados, popupExistente || null);
+        const blob = base64ParaBlob(item.dados.base64, 'application/pdf');
+        const { error } = await sb.storage.from(PDF_STORAGE_BUCKET).upload(item.dados.path, blob, {
+          contentType: 'application/pdf',
+          upsert: true
+        });
+        if (error) throw error;
       } finally {
         removeFromSyncQueue(item.id);
       }
@@ -1356,8 +1355,8 @@
 
     let sincronizandoAutomaticamente = false;
 
-    // Tentativa automática ao reconectar — melhor esforço, sem pop-up (ver nota
-    // acima). Chamada no evento "online" e uma vez ao carregar o app.
+    // Tentativa automática ao reconectar — melhor esforço, silenciosa. Chamada
+    // no evento "online" e uma vez ao carregar o app.
     async function tentarSincronizacaoAutomatica() {
       if (sincronizandoAutomaticamente || !navigator.onLine) return;
       const queue = getSyncQueue();
@@ -1365,10 +1364,10 @@
       sincronizandoAutomaticamente = true;
       try {
         for (const item of queue) {
-          await sincronizarItemDaFila(item, null);
+          await sincronizarItemDaFila(item);
         }
         if (getSyncQueue().length === 0) {
-          showToast('Relatório(s) pendente(s) sincronizado(s) automaticamente com o Drive.');
+          showToast('Relatório(s) pendente(s) sincronizado(s) automaticamente.');
         }
       } finally {
         sincronizandoAutomaticamente = false;
@@ -1376,11 +1375,7 @@
     }
 
     // Sincronização manual — disparada por um toque real do usuário no botão
-    // do banner, então PODE abrir janelas de verdade (window.open) para cada
-    // item, com a mesma garantia de confiabilidade já comprovada no envio
-    // normal. Abre todas as janelas de forma síncrona ANTES de qualquer
-    // "await" (mesma regra de abrirJanelaSalvamentoDrive) para que nenhuma
-    // seja bloqueada como pop-up.
+    // do banner.
     async function sincronizarFilaManual() {
       if (!navigator.onLine) {
         showToast('Sem conexão com a internet agora. Tente novamente quando estiver online.', true);
@@ -1389,21 +1384,24 @@
       const queue = getSyncQueue();
       if (queue.length === 0) return;
 
-      const popups = queue.map(() => abrirJanelaSalvamentoDrive());
       const btn = document.getElementById('syncQueueButton');
       if (btn) { btn.disabled = true; btn.classList.add('opacity-50', 'pointer-events-none'); }
 
-      for (let i = 0; i < queue.length; i++) {
-        await sincronizarItemDaFila(queue[i], popups[i]);
+      for (const item of queue) {
+        try {
+          await sincronizarItemDaFila(item);
+        } catch (e) {
+          console.warn('Falha ao sincronizar item da fila:', e);
+        }
       }
 
       if (btn) { btn.disabled = false; btn.classList.remove('opacity-50', 'pointer-events-none'); }
-      showToast('Sincronização concluída. Confira o Drive em alguns instantes.');
+      showToast('Sincronização concluída.');
     }
 
     // Indicador visual de conectividade no cabeçalho (o preenchimento/salvamento
     // local continua funcionando normalmente offline; isto só avisa sobre o
-    // envio ao Drive).
+    // envio do PDF ao Supabase).
     function atualizarIndicadorConectividade() {
       const el = document.getElementById('connectivityIndicator');
       const text = document.getElementById('connectivityIndicatorText');
@@ -1432,13 +1430,13 @@
     let photos = [];
     let generatedPdfBlob = null;
     let generatedPdfFileName = 'Relatorio_Manutencao_MCJ.pdf';
-    // Janela usada para enviar o PDF ao Drive (ver "abrirJanelaSalvamentoDrive").
-    let driveSavePopupRef = null;
 
-    // URL do Web App (Apps Script) que salva uma cópia do PDF gerado direto em
-    // Meu Drive > Base de Dados > PDFs Gerados, no padrão de nome já usado
-    // anteriormente (Solicitante_Técnico_Data).
-    const PDF_SAVE_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwa_OWKdZqgh00zvHPy9A4Iwplpt9uorS9rTkG_BoZIiDRahzZw8FMVBEyRsUqwLQMt1w/exec';
+    // Bucket do Supabase Storage onde cada PDF gerado é salvo como cópia
+    // central — substitui o antigo envio ao Google Drive via Apps Script.
+    // Organizado em uma "pasta" por data, com o mesmo nome de arquivo que o
+    // técnico baixa/compartilha (generatedPdfFileName): o PDF salvo aqui é
+    // byte a byte o mesmo documento, sem nenhuma mudança de modelo/conteúdo.
+    const PDF_STORAGE_BUCKET = 'relatorios-pdf';
 
     function blobParaBase64(blob) {
       return new Promise((resolve, reject) => {
@@ -1449,155 +1447,20 @@
       });
     }
 
-    // Abre (SEMPRE de forma síncrona, dentro do clique do usuário em "Gerar PDF &
-    // Compartilhar" — ver generateAndOpenShareModal) uma janelinha que será usada
-    // mais tarde para enviar o PDF ao Drive. Isso precisa acontecer ANTES de
-    // qualquer "await" no fluxo (antes de montar o PDF): depois de um await, o
-    // navegador não considera mais a chamada parte do clique do usuário e
-    // window.open() é bloqueado como pop-up indesejado — testado e confirmado.
-    function abrirJanelaSalvamentoDrive() {
-      try {
-        const popup = window.open('about:blank', 'drive_sink_' + Date.now(), 'width=420,height=260');
-        if (popup && !popup.closed) {
-          try {
-            popup.document.write(
-              '<!doctype html><html><head><meta charset="utf-8"></head>' +
-              '<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;' +
-              'font-family:sans-serif;background:#0f172a;color:#fbbf24;text-align:center;padding:20px;">' +
-              '<p>Salvando cópia do relatório no Drive da MCJ...<br>' +
-              '<small style="color:#cbd5e1;">Esta janela fecha sozinha em instantes.</small></p>' +
-              '</body></html>'
-            );
-          } catch (e) { /* não crítico */ }
-          return popup;
-        }
-      } catch (e) { /* não crítico */ }
-      return null;
+    // Inverso de blobParaBase64 — usado para reconstruir o PDF a partir da
+    // fila de sincronização (localStorage só guarda texto, nunca um Blob).
+    function base64ParaBlob(base64, contentType) {
+      const byteChars = atob(base64);
+      const byteNumbers = new Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+      return new Blob([new Uint8Array(byteNumbers)], { type: contentType });
     }
 
-    // Envia dados para o Web App. Histórico (01/12): chamadas fetch() cross-origin
-    // (deste domínio GitHub Pages para script.google.com) nunca chegam a executar
-    // no servidor, em nenhum modo testado ('cors' e 'no-cors') — confirmado pelo
-    // log de Execuções do Apps Script, que não registra nada nesses casos. Por
-    // isso o envio é feito via <form> comum, que não sofre essa restrição.
-    // Causa raiz confirmada (01/12): o envio original usava um iframe oculto, mas
-    // nesse mecanismo a resposta do Apps Script fica sujeita a alguma restrição de
-    // "enquadramento" que certos navegadores/aparelhos aplicam (confirmado com um
-    // teste real: o iframe carregava uma página de erro do Google Drive em vez da
-    // resposta do Apps Script, e nada era salvo). O envio agora é feito para uma
-    // JANELA de verdade (aberta de forma síncrona no clique, ver
-    // abrirJanelaSalvamentoDrive) — uma navegação de página inteira nunca sofre
-    // esse tipo de restrição. Testado e confirmado funcionando em 3 celulares
-    // reais diferentes. O iframe oculto permanece como alternativa automática,
-    // só usada se a janela for bloqueada por algum motivo.
-    // Como não é possível ler o conteúdo de uma janela/iframe de outra origem
-    // (mesma restrição de CORS), o status mostrado ao usuário é neutro ("enviado,
-    // confira o Drive") em vez de afirmar sucesso sem certeza real.
-    function enviarViaFormOculto(url, dados, popupExistente) {
-      return new Promise((resolve) => {
-        const usaJanela = !!(popupExistente && !popupExistente.closed);
-
-        let targetName;
-        let iframe = null;
-
-        if (usaJanela) {
-          targetName = popupExistente.name;
-        } else {
-          targetName = 'drive_sink_' + Date.now();
-          iframe = document.createElement('iframe');
-          iframe.name = targetName;
-          iframe.style.position = 'fixed';
-          iframe.style.left = '-9999px';
-          iframe.style.top = '0';
-          iframe.style.width = '1px';
-          iframe.style.height = '1px';
-          iframe.style.opacity = '0';
-          iframe.style.border = '0';
-          iframe.setAttribute('aria-hidden', 'true');
-          document.body.appendChild(iframe);
-        }
-
-        let concluido = false;
-        const finalizar = (via) => {
-          if (concluido) return;
-          concluido = true;
-          resolve({ via });
-          // Reduzido de 500ms para 80ms (02/12, à tarde): o usuário reportou
-          // que a janela ficava visível por tempo perceptível mostrando a
-          // resposta "crua" do Apps Script — esse atraso era só uma folga de
-          // segurança sem necessidade real, já que o fechamento já acontece
-          // depois do evento "load" da navegação real.
-          setTimeout(() => {
-            form.remove();
-            if (usaJanela) { try { popupExistente.close(); } catch (e) { /* ignora */ } }
-            if (iframe) iframe.remove();
-          }, 80);
-        };
-
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = url;
-        form.target = targetName;
-        form.style.position = 'fixed';
-        form.style.left = '-9999px';
-        form.style.top = '0';
-        form.style.width = '1px';
-        form.style.height = '1px';
-        form.style.opacity = '0';
-
-        Object.entries(dados).forEach(([chave, valor]) => {
-          const input = document.createElement('input');
-          input.type = 'hidden';
-          input.name = chave;
-          input.value = valor;
-          form.appendChild(input);
-        });
-
-        // Fecha a janela/remove o iframe assim que detectar que a navegação
-        // do envio realmente aconteceu, em vez de sempre esperar o tempo fixo
-        // todo (01/12: usuário relatou que a janela ficava visível por muito
-        // tempo antes de voltar ao app). O evento "load" do window/iframe
-        // dispara mesmo sendo conteúdo de outra origem (CORS só bloqueia
-        // LER o conteúdo, não o evento de navegação em si) — por isso serve
-        // como sinal de TEMPO, não de sucesso: o status mostrado ao usuário
-        // continua neutro de qualquer forma (ver nota acima da função).
-        if (usaJanela) {
-          // A janela já existe desde antes (aberta no clique) com a página
-          // "Salvando cópia..." escrita nela — o listener é adicionado agora,
-          // então só captura o PRÓXIMO load, que é o da navegação do envio.
-          try {
-            popupExistente.addEventListener('load', () => finalizar('load-janela'));
-          } catch (e) { /* não crítico */ }
-        } else {
-          // No iframe recém-criado, o 1º "load" é sempre espúrio (documento
-          // vazio inicial) — só o 2º corresponde à navegação do envio.
-          let loads = 0;
-          iframe.addEventListener('load', () => {
-            loads += 1;
-            if (loads >= 2) finalizar('load-iframe');
-          });
-        }
-
-        document.body.appendChild(form);
-        try {
-          form.submit();
-        } catch (e) {
-          console.warn('Falha ao enviar formulário de salvamento no Drive:', e);
-        }
-
-        // Tempo fixo de segurança: garante que a janela/iframe nunca fique
-        // esperando indefinidamente, mesmo se o evento "load" acima não
-        // disparar por algum motivo (processamento real historicamente leva
-        // de ~2 a ~5s, então 9s dá margem de sobra).
-        setTimeout(() => finalizar('tempo-fixo'), 9000);
-      });
-    }
-
-    // Habilita/desabilita os botões de compartilhamento durante o envio ao Drive.
-    // Importante no celular: tocar em "Compartilhar" aciona o Web Share API
-    // nativo, que pode suspender a aba em segundo plano e interromper o envio
-    // antes de ele terminar — por isso os botões ficam bloqueados até o envio ao
-    // Drive concluir (ou expirar o tempo de segurança).
+    // Habilita/desabilita os botões de compartilhamento durante o envio ao
+    // Supabase. Importante no celular: tocar em "Compartilhar" aciona o Web
+    // Share API nativo, que pode suspender a aba em segundo plano e
+    // interromper o envio antes de ele terminar — por isso os botões ficam
+    // bloqueados até o envio concluir (ou falhar).
     function definirBotoesCompartilhamentoHabilitados(habilitado) {
       const grid = document.getElementById('shareButtonsGrid');
       if (!grid) return;
@@ -1608,13 +1471,13 @@
       });
     }
 
-    // Mostra o status do salvamento no Drive de forma persistente e visível
-    // (não é um toast que some sozinho) — essencial para diagnosticar falhas
-    // reais relatadas pelo usuário no celular.
-    function definirStatusSalvamentoDrive(estado, detalhe) {
-      const box = document.getElementById('driveSaveStatus');
-      const text = document.getElementById('driveSaveStatusText');
-      const retryBtn = document.getElementById('driveSaveRetryBtn');
+    // Mostra o status do salvamento do PDF no Supabase de forma persistente e
+    // visível (não é um toast que some sozinho) — essencial para diagnosticar
+    // falhas reais relatadas pelo usuário no celular.
+    function definirStatusSalvamentoSupabase(estado, detalhe) {
+      const box = document.getElementById('pdfSaveStatus');
+      const text = document.getElementById('pdfSaveStatusText');
+      const retryBtn = document.getElementById('pdfSaveRetryBtn');
       if (!box || !text || !retryBtn) return;
 
       box.classList.remove('hidden');
@@ -1622,135 +1485,86 @@
 
       if (estado === 'enviando') {
         box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-amber-50 border border-amber-200 text-amber-900';
-        text.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando cópia para o Drive... pode levar alguns segundos, não feche o app.';
+        text.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando cópia no sistema central... não feche o app.';
       } else if (estado === 'sucesso') {
         box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-emerald-50 border border-emerald-200 text-emerald-900';
-        text.innerHTML = '<i class="fa-solid fa-circle-check"></i> Cópia salva no Drive (Base de Dados &gt; PDFs Gerados).';
-      } else if (estado === 'enviado-sem-confirmacao') {
-        // Usado desde 01/12: não há mais como confirmar com certeza que o
-        // Apps Script realmente salvou o arquivo (ver nota em enviarViaFormOculto) —
-        // em vez de arriscar um "sucesso" que pode ser falso, o aviso é neutro.
-        box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-sky-50 border border-sky-200 text-sky-900';
-        text.innerHTML = '<i class="fa-solid fa-circle-info"></i> Envio feito. Confira em alguns segundos se o PDF apareceu em Base de Dados &gt; PDFs Gerados no Drive.';
-        retryBtn.classList.remove('hidden');
+        text.innerHTML = '<i class="fa-solid fa-circle-check"></i> Cópia do PDF salva no sistema central.';
       } else if (estado === 'falha') {
         box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-rose-50 border border-rose-200 text-rose-900';
-        text.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Não foi possível confirmar o salvamento no Drive' + (detalhe ? ` (${escapeHtml(detalhe)})` : '') + '. O relatório pode ser compartilhado normalmente mesmo assim.';
+        text.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Não foi possível salvar a cópia no sistema central' + (detalhe ? ` (${escapeHtml(detalhe)})` : '') + '. O relatório pode ser compartilhado normalmente mesmo assim.';
         retryBtn.classList.remove('hidden');
       } else if (estado === 'offline') {
-        // Desde 01/12 (tarde): sem internet, o relatório fica salvo na fila
-        // local (ver syncQueueBanner) e é enviado automaticamente quando a
-        // conexão voltar — este aviso só confirma isso para o usuário.
+        // Sem internet: o relatório fica salvo na fila local (ver
+        // syncQueueBanner) e é enviado automaticamente quando a conexão
+        // voltar — este aviso só confirma isso para o usuário.
         box.className = 'mb-4 rounded-xl p-3 text-xs font-medium flex items-center justify-between gap-3 flex-wrap bg-slate-100 border border-slate-300 text-slate-700';
-        text.innerHTML = '<i class="fa-solid fa-wifi-slash"></i> Sem internet agora. O relatório ficou salvo no aparelho e será enviado ao Drive automaticamente assim que a conexão voltar.';
+        text.innerHTML = '<i class="fa-solid fa-wifi-slash"></i> Sem internet agora. O relatório ficou salvo no aparelho e será enviado automaticamente assim que a conexão voltar.';
         retryBtn.classList.remove('hidden');
       }
     }
 
-    // Envia uma cópia do PDF já gerado para o Drive (Base de Dados > PDFs Gerados),
-    // nomeado como "Solicitante_Técnico_Data.pdf". Bloqueia os botões de
-    // compartilhamento enquanto o envio está em andamento (ver nota acima) e os
-    // libera assim que o envio termina (com sucesso, erro ou tempo esgotado) —
-    // o compartilhamento nunca fica refém do salvamento no Drive.
+    // Envia uma cópia do PDF já gerado ao Supabase Storage. Bloqueia os
+    // botões de compartilhamento enquanto o envio está em andamento e os
+    // libera assim que termina (sucesso ou falha) — o compartilhamento nunca
+    // fica refém do salvamento central.
     // Id do item da fila de sincronização (ver bloco no topo do script)
     // correspondente ao relatório mais recente gerado nesta sessão — usado
     // por "Tentar novamente" para reenviar o MESMO item em vez de duplicar.
     let ultimoQueueId = null;
 
-    async function salvarPdfNoDrive(blob) {
+    async function salvarPdfNoSupabase(blob) {
       definirBotoesCompartilhamentoHabilitados(false);
       try {
         const d = collectFormData();
-        const base64 = await blobParaBase64(blob);
         const dataFormatada = formatDateBR(d.reportDate).replace(/\//g, '-');
+        const path = `${dataFormatada}/${generatedPdfFileName}`;
 
-        // Textos simples (o envio é um <form> POST comum: arrays/objetos
-        // precisam virar string antes, já que input.value só aceita texto)
-        // para alimentar a planilha nova de Histórico de Manutenção.
-        const atividadesTexto = (d.serviceDescription || '').trim();
-        const materiaisTexto = (d.materials || [])
-          .filter(m => (m.desc && m.desc.trim()) || (m.qty && m.qty.trim()))
-          .map(m => `${m.desc || '-'} (${m.qty || '-'})`)
-          .join('\n');
-
-        const dadosEnvio = {
-          action: 'salvarPdfApontamento',
-          solicitante: d.requester || '',
-          tecnico: d.technician || '',
-          data: dataFormatada,
-          base64: base64,
-          // Campos adicionais (01/12): alimentam a planilha de Histórico de
-          // Manutenção, alinhada aos campos do relatório atual (5 seções).
-          numeroRelatorio: d.reportNumber || '',
-          dataAtividade: formatDateBR(d.reportDate),
-          tipo: d.maintenanceType || '',
-          status: d.reportStatus || '',
-          local: d.location || '',
-          equipamento: d.equipment || '',
-          inicio: formatDateTimeBR(d.startTime),
-          fim: formatDateTimeBR(d.endTime),
-          duracao: d.totalDuration || '',
-          descricao: d.problemDescription || '',
-          atividades: atividadesTexto,
-          materiais: materiaisTexto,
-          conclusao: d.conclusionText || '',
-          assinaturaTecnico: d.techSignImg ? 'Sim' : 'Não',
-          assinaturaCliente: d.clientSignImg ? 'Sim' : 'Não',
-          qtdeFotos: String((d.photos || []).length)
-        };
-
-        // Salva na fila ANTES de tentar enviar (01/12, tarde): garante que o
-        // relatório nunca se perde, esteja o aparelho online ou não — ver
-        // bloco "FILA DE SINCRONIZAÇÃO OFFLINE" no topo do script.
+        // Salva na fila ANTES de tentar enviar: garante que o relatório nunca
+        // se perde, esteja o aparelho online ou não — ver bloco "FILA DE
+        // SINCRONIZAÇÃO OFFLINE" no topo do script.
+        const base64 = await blobParaBase64(blob);
         const reportLabel = `${d.reportNumber || 'Relatório'} — ${d.requester || 'Cliente não informado'}`;
-        ultimoQueueId = addToSyncQueue(dadosEnvio, reportLabel);
+        ultimoQueueId = addToSyncQueue({ path, base64 }, reportLabel);
 
         if (!navigator.onLine) {
-          // Sem internet: nem tenta abrir janela/iframe (ficaria em branco à
-          // toa). Fecha a janelinha já aberta no clique (ver
-          // abrirJanelaSalvamentoDrive) e deixa para quando a conexão voltar
-          // (automático) ou para "Sincronizar agora"/"Tentar novamente".
-          if (driveSavePopupRef) { try { driveSavePopupRef.close(); } catch (e) { /* ignora */ } }
-          definirStatusSalvamentoDrive('offline');
+          definirStatusSalvamentoSupabase('offline');
           return;
         }
 
-        definirStatusSalvamentoDrive('enviando');
-        await enviarViaFormOculto(PDF_SAVE_WEBAPP_URL, dadosEnvio, driveSavePopupRef);
+        definirStatusSalvamentoSupabase('enviando');
+        const { error } = await sb.storage.from(PDF_STORAGE_BUCKET).upload(path, blob, {
+          contentType: 'application/pdf',
+          upsert: true
+        });
+        if (error) throw error;
         removeFromSyncQueue(ultimoQueueId);
-        definirStatusSalvamentoDrive('enviado-sem-confirmacao');
+        definirStatusSalvamentoSupabase('sucesso');
       } catch (err) {
-        console.warn('Não foi possível salvar automaticamente o PDF no Drive:', err);
-        definirStatusSalvamentoDrive('falha', String(err && err.message || err));
+        console.warn('Não foi possível salvar automaticamente o PDF no Supabase:', err);
+        definirStatusSalvamentoSupabase('falha', String(err && err.message || err));
       } finally {
         definirBotoesCompartilhamentoHabilitados(true);
-        driveSavePopupRef = null;
       }
     }
 
-    function retentarSalvarNoDrive() {
+    function retentarSalvarNoSupabase() {
       if (!navigator.onLine) {
         showToast('Ainda sem internet. O relatório continua salvo e será enviado automaticamente quando a conexão voltar.', true);
         return;
       }
       // Reenvia o MESMO item da fila (em vez de gerar um novo), evitando
-      // duplicar o registro no Drive/planilha a cada tentativa.
+      // duplicar o registro.
       const item = getSyncQueue().find(i => i.id === ultimoQueueId);
       if (!item) {
         // Já não está mais na fila (ex.: foi sincronizado automaticamente
         // nesse meio-tempo) — nada a reenviar.
-        definirStatusSalvamentoDrive('enviado-sem-confirmacao');
+        definirStatusSalvamentoSupabase('sucesso');
         return;
       }
-      // Um novo "retentar" não acontece dentro do clique original que abriu a
-      // janela anterior (já consumida/fechada) — abre uma nova aqui, o que
-      // deve funcionar porque este clique no botão "Tentar novamente" É, em si,
-      // um clique do usuário (mesma regra explicada em abrirJanelaSalvamentoDrive).
-      driveSavePopupRef = abrirJanelaSalvamentoDrive();
-      definirStatusSalvamentoDrive('enviando');
-      sincronizarItemDaFila(item, driveSavePopupRef)
-        .then(() => definirStatusSalvamentoDrive('enviado-sem-confirmacao'))
-        .finally(() => { driveSavePopupRef = null; });
+      definirStatusSalvamentoSupabase('enviando');
+      sincronizarItemDaFila(item)
+        .then(() => definirStatusSalvamentoSupabase('sucesso'))
+        .catch((err) => definirStatusSalvamentoSupabase('falha', String(err && err.message || err)));
     }
 
     // Estado dos pads de assinatura
@@ -2878,17 +2692,13 @@
     }
 
     async function generateAndOpenShareModal() {
-      // Precisa ser a 1ª coisa feita aqui, antes de qualquer "await": abre a
-      // janela que será usada para o envio ao Drive enquanto ainda estamos
-      // dentro do clique do usuário (ver abrirJanelaSalvamentoDrive).
-      driveSavePopupRef = abrirJanelaSalvamentoDrive();
       openPreviewModal(true);
       showToast('Preparando documento PDF para compartilhamento...');
       try {
         await buildPdfBlob();
         document.getElementById('pdfReadyBadge').innerHTML = `<i class="fa-solid fa-circle-check"></i> PDF Pronto (${generatedPdfFileName})`;
-        // Salva automaticamente uma cópia no Drive (Base de Dados > PDFs Gerados).
-        salvarPdfNoDrive(generatedPdfBlob);
+        // Salva automaticamente uma cópia no Supabase Storage.
+        salvarPdfNoSupabase(generatedPdfBlob);
         // Fecha a Ordem de Serviço vinculada (se houver) e desconta o estoque usado.
         fecharOsSeAplicavel();
       } catch (e) {

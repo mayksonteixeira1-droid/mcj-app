@@ -1,5 +1,5 @@
-// Service Worker do app "MCJ Apontamento" — cache do app shell para o app
-// funcionar offline (01/12, tarde).
+// Service Worker do app "MCJ Mobile" (antes "MCJ Apontamento") — cache do app
+// shell para o app funcionar offline (01/12, tarde).
 //
 // O preenchimento do formulário já funcionava offline de qualquer forma
 // (tudo salvo em localStorage); o que faltava era o próprio APP (HTML, CSS,
@@ -15,14 +15,16 @@
 //   disponíveis offline a partir da 2ª visita (a 1ª, online, preenche o
 //   cache com tudo que foi carregado).
 //
-// Nunca intercepta nada que não seja GET — em especial, o envio do
-// relatório ao Drive é um <form> POST para script.google.com (outra
-// origem), que passa direto, sem qualquer participação deste arquivo.
+// Nunca intercepta nada que não seja GET — em especial, o envio do PDF ao
+// Supabase Storage é feito via supabase-js (fetch de outra origem), que
+// passa direto, sem qualquer participação deste arquivo.
 //
 // IMPORTANTE: sempre que este arquivo OU os arquivos do app shell abaixo
 // mudarem de forma relevante, aumente CACHE_VERSION (ex.: 'v2') para forçar
 // a limpeza do cache antigo em todos os aparelhos.
-const CACHE_VERSION = 'mcj-apontamento-v11';
+// 08/12: renomeado de 'mcj-apontamento-*' para 'mcj-mobile-*' (app virou
+// "MCJ Mobile") — isso já invalida sozinho qualquer cache antigo.
+const CACHE_VERSION = 'mcj-mobile-v1';
 
 const APP_SHELL = [
   './',
