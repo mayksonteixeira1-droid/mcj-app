@@ -858,6 +858,12 @@
     <div class="relative flex-1 overflow-hidden flex items-center justify-center">
       <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
       <div id="cameraFlashOverlay" class="hidden absolute inset-0 bg-white pointer-events-none"></div>
+      <!-- Só aparece quando o aparelho/navegador realmente suporta ligar a
+           lanterna da câmera (nem todo celular suporta isso via navegador —
+           iPhone, por exemplo, não suporta) -->
+      <button type="button" id="cameraTorchBtn" onclick="alternarTorchCamera()" class="hidden absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+        <i class="fa-solid fa-bolt"></i>
+      </button>
     </div>
     <div class="bg-black/95 px-5 pt-4 pb-6 flex items-center justify-between gap-4">
       <span class="text-white text-xs font-semibold flex items-center gap-2 w-24 shrink-0">
@@ -2015,6 +2021,7 @@
     // (navegador sem suporte, permissão negada, HTTP sem TLS etc.), cai de
     // volta no seletor de câmera padrão — uma foto por vez, mas sempre funciona.
     let cameraAoVivoStream = null;
+    let flashCameraLigado = false;
 
     async function triggerAddPhotoCamera() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2034,7 +2041,42 @@
       const video = document.getElementById('cameraVideo');
       video.srcObject = cameraAoVivoStream;
       atualizarContadorCameraAoVivo();
+      prepararBotaoFlashCamera();
       document.getElementById('cameraCaptureModal').classList.remove('hidden');
+    }
+
+    // Nem todo navegador/aparelho permite ligar a lanterna via web (iPhone
+    // não permite, por exemplo) — por isso o botão só aparece quando a
+    // trilha de vídeo da câmera realmente anuncia suporte a "torch".
+    function prepararBotaoFlashCamera() {
+      flashCameraLigado = false;
+      const btn = document.getElementById('cameraTorchBtn');
+      if (!btn) return;
+      btn.classList.remove('hidden');
+      btn.classList.remove('bg-mcj-amber', 'text-mcj-navy');
+      btn.classList.add('bg-white/15', 'text-white');
+      const track = cameraAoVivoStream && cameraAoVivoStream.getVideoTracks()[0];
+      const suportaFlash = !!(track && track.getCapabilities && track.getCapabilities().torch);
+      btn.classList.toggle('hidden', !suportaFlash);
+    }
+
+    async function alternarTorchCamera() {
+      const track = cameraAoVivoStream && cameraAoVivoStream.getVideoTracks()[0];
+      if (!track) return;
+      try {
+        flashCameraLigado = !flashCameraLigado;
+        await track.applyConstraints({ advanced: [{ torch: flashCameraLigado }] });
+        const btn = document.getElementById('cameraTorchBtn');
+        if (btn) {
+          btn.classList.toggle('bg-mcj-amber', flashCameraLigado);
+          btn.classList.toggle('text-mcj-navy', flashCameraLigado);
+          btn.classList.toggle('bg-white/15', !flashCameraLigado);
+          btn.classList.toggle('text-white', !flashCameraLigado);
+        }
+      } catch (e) {
+        console.warn('Não foi possível ligar/desligar a lanterna:', e);
+        flashCameraLigado = !flashCameraLigado; // desfaz a troca de estado já que falhou
+      }
     }
 
     function atualizarContadorCameraAoVivo() {
@@ -2075,6 +2117,7 @@
         cameraAoVivoStream.getTracks().forEach(t => t.stop());
         cameraAoVivoStream = null;
       }
+      flashCameraLigado = false;
       document.getElementById('cameraCaptureModal').classList.add('hidden');
     }
 
