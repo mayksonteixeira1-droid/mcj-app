@@ -944,7 +944,6 @@
           return;
         }
         sessaoAtual = data[0];
-        localStorage.setItem(SESSAO_KEY, JSON.stringify(sessaoAtual));
         document.getElementById('loginSenha').value = '';
         await entrarNoApp();
       } catch (e) {
@@ -959,7 +958,6 @@
     function fazerLogout() {
       sessaoAtual = null;
       currentOsId = null;
-      localStorage.removeItem(SESSAO_KEY);
       document.getElementById('osListOverlay').classList.add('hidden');
       document.getElementById('loginOverlay').classList.remove('hidden');
       document.getElementById('loginNome').value = '';
@@ -1195,20 +1193,10 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      const salva = localStorage.getItem(SESSAO_KEY);
-      if (salva) {
-        try {
-          sessaoAtual = JSON.parse(salva);
-          if (await sessaoAindaValida()) {
-            entrarNoApp();
-          } else {
-            sessaoAtual = null;
-            localStorage.removeItem(SESSAO_KEY);
-          }
-        } catch (e) {
-          localStorage.removeItem(SESSAO_KEY);
-        }
-      }
+      // A sessão não é mais restaurada entre visitas: ao sair do app (fechar a
+      // aba/instalação) ou reabrir, o login (nome + senha) é sempre exigido de novo.
+      // Limpa qualquer sessão salva de versões antigas do app, se existir.
+      localStorage.removeItem(SESSAO_KEY);
     });
 
     // Chave de armazenamento local (v2: estrutura de campos simplificada em 01/12)

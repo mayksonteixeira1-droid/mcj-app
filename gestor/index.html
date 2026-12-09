@@ -683,7 +683,6 @@
         return;
       }
       sessaoAtual = data[0];
-      localStorage.setItem(SESSAO_KEY, JSON.stringify(sessaoAtual));
       document.getElementById('loginSenha').value = '';
       entrarNoApp();
     } catch (e) {
@@ -697,7 +696,6 @@
 
   function fazerLogout() {
     sessaoAtual = null;
-    localStorage.removeItem(SESSAO_KEY);
     document.getElementById('app').classList.add('hidden');
     document.getElementById('loginOverlay').classList.remove('hidden');
     document.getElementById('loginNome').value = '';
@@ -2455,18 +2453,10 @@
   }
 
   window.addEventListener('DOMContentLoaded', async () => {
-    const salva = localStorage.getItem(SESSAO_KEY);
-    if (salva) {
-      try {
-        sessaoAtual = JSON.parse(salva);
-        if (await sessaoAindaValida()) {
-          entrarNoApp();
-        } else {
-          sessaoAtual = null;
-          localStorage.removeItem(SESSAO_KEY);
-        }
-      } catch (e) { localStorage.removeItem(SESSAO_KEY); }
-    }
+    // A sessão não é mais restaurada entre visitas: ao sair do painel (fechar a
+    // aba) ou reabrir, o login (nome + senha) é sempre exigido de novo.
+    // Limpa qualquer sessão salva de versões antigas do painel, se existir.
+    localStorage.removeItem(SESSAO_KEY);
   });
 </script>
 </body>
