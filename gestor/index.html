@@ -318,13 +318,36 @@
         <div id="colaboradoresLista" class="space-y-2 text-xs text-slate-500">Carregando...</div>
       </section>
 
+      <!-- ABA: CLIENTES -->
+      <section id="tab-clientes" class="hidden space-y-4">
+        <div class="card">
+          <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2" id="clienteFormTitulo"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar cliente</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <input type="text" id="novoCliNome" placeholder="Nome">
+            <input type="text" id="novoCliTelefone" placeholder="Telefone">
+            <input type="email" id="novoCliEmail" placeholder="E-mail">
+            <input type="text" id="novoCliCpfCnpj" placeholder="CPF / CNPJ">
+            <input type="text" id="novoCliEndereco" placeholder="Endereço">
+            <input type="text" id="novoCliObs" placeholder="Observação (opcional)">
+          </div>
+          <div class="flex items-center gap-2 mt-3">
+            <button class="btn-amber" onclick="criarCliente()"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+            <button class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-2 hidden" id="clienteCancelarBtn" onclick="cancelarEdicaoCliente()">Cancelar edição</button>
+          </div>
+        </div>
+        <div id="clientesLista" class="space-y-2"></div>
+      </section>
+
       <!-- ABA: FORNECEDORES -->
       <section id="tab-fornecedores" class="hidden space-y-4">
         <div class="card">
           <h2 class="font-extrabold text-mcj-navy text-sm uppercase mb-3 flex items-center gap-2" id="fornecedorFormTitulo"><i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar fornecedor</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input type="text" id="novoFornNome" placeholder="Nome do fornecedor">
-            <input type="text" id="novoFornContato" placeholder="Telefone / e-mail">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <input type="text" id="novoFornNome" placeholder="Nome">
+            <input type="text" id="novoFornTelefone" placeholder="Telefone">
+            <input type="email" id="novoFornEmail" placeholder="E-mail">
+            <input type="text" id="novoFornCpfCnpj" placeholder="CPF / CNPJ">
+            <input type="text" id="novoFornEndereco" placeholder="Endereço">
             <input type="text" id="novoFornObs" placeholder="Observação (opcional)">
           </div>
           <div class="flex items-center gap-2 mt-3">
@@ -690,7 +713,7 @@
     mudarAba('painel');
     renderItensOrcamento();
     onStatusOrcamentoChange();
-    await Promise.all([carregarAtivos(), carregarTecnicos(), carregarOS(), carregarMateriais(), carregarColaboradores(), carregarMovimentos(), carregarSaidasMateriais(), carregarFornecedores(), carregarOrcamentos()]);
+    await Promise.all([carregarAtivos(), carregarTecnicos(), carregarOS(), carregarMateriais(), carregarColaboradores(), carregarMovimentos(), carregarSaidasMateriais(), carregarClientes(), carregarFornecedores(), carregarOrcamentos()]);
     // Reexecuta para garantir nomes corretos de colaborador nos filtros/cards
     // da aba OS, mesmo se carregarOS() tiver terminado antes de carregarColaboradores().
     preencherFiltrosOS();
@@ -719,6 +742,7 @@
     { key: 'cadastros-cat', label: 'Cadastros', icon: 'fa-users-gear', items: [
         { tab: 'ativos', label: 'Ativos' },
         { tab: 'colaboradores', label: 'Colaboradores' },
+        { tab: 'clientes', label: 'Clientes' },
         { tab: 'fornecedores', label: 'Fornecedores' },
       ] },
     { key: 'orcamentos-cat', label: 'Orçamentos', icon: 'fa-file-invoice-dollar', items: [
@@ -1248,6 +1272,89 @@
     carregarColaboradores();
   }
 
+  // ---------- CLIENTES ----------
+  let editandoClienteId = null;
+  let clientesCache = [];
+
+  async function carregarClientes() {
+    const { data, error } = await sb.rpc('listar_clientes');
+    if (error) { console.error(error); return; }
+    clientesCache = data || [];
+    document.getElementById('clientesLista').innerHTML = clientesCache.map(c => `
+      <div class="card flex items-center justify-between gap-2">
+        <div>
+          <div class="font-bold text-sm text-mcj-navy">${escapeHtml(c.nome)}</div>
+          <div class="text-xs text-slate-500">${[c.telefone, c.email].filter(Boolean).map(escapeHtml).join(' · ')}</div>
+          ${c.cpf_cnpj ? `<div class="text-xs text-slate-500">${escapeHtml(c.cpf_cnpj)}</div>` : ''}
+          ${c.endereco ? `<div class="text-[11px] text-slate-400">${escapeHtml(c.endereco)}</div>` : ''}
+          ${c.observacao ? `<div class="text-[11px] text-slate-400">${escapeHtml(c.observacao)}</div>` : ''}
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button title="Editar" onclick="editarCliente('${c.id}')" class="text-sky-700 hover:bg-sky-100 p-2 rounded-lg"><i class="fa-solid fa-pen"></i></button>
+          <button title="Excluir" onclick="excluirCliente('${c.id}')" class="text-rose-700 hover:bg-rose-100 p-2 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+      </div>`).join('') || '<p class="text-xs text-slate-400">Nenhum cliente cadastrado ainda.</p>';
+  }
+
+  function editarCliente(id) {
+    const c = clientesCache.find(x => x.id === id);
+    if (!c) return;
+    editandoClienteId = id;
+    document.getElementById('novoCliNome').value = c.nome || '';
+    document.getElementById('novoCliTelefone').value = c.telefone || '';
+    document.getElementById('novoCliEmail').value = c.email || '';
+    document.getElementById('novoCliCpfCnpj').value = c.cpf_cnpj || '';
+    document.getElementById('novoCliEndereco').value = c.endereco || '';
+    document.getElementById('novoCliObs').value = c.observacao || '';
+    document.getElementById('clienteFormTitulo').innerHTML = '<i class="fa-solid fa-pen text-mcj-amber"></i> Editar cliente';
+    document.getElementById('clienteCancelarBtn').classList.remove('hidden');
+    document.getElementById('novoCliNome').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function cancelarEdicaoCliente() {
+    editandoClienteId = null;
+    document.getElementById('novoCliNome').value = '';
+    document.getElementById('novoCliTelefone').value = '';
+    document.getElementById('novoCliEmail').value = '';
+    document.getElementById('novoCliCpfCnpj').value = '';
+    document.getElementById('novoCliEndereco').value = '';
+    document.getElementById('novoCliObs').value = '';
+    document.getElementById('clienteFormTitulo').innerHTML = '<i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar cliente';
+    document.getElementById('clienteCancelarBtn').classList.add('hidden');
+  }
+
+  async function criarCliente() {
+    const nome = document.getElementById('novoCliNome').value.trim();
+    if (!nome) { toast('Informe o nome do cliente.'); return; }
+    const telefone = document.getElementById('novoCliTelefone').value.trim();
+    const email = document.getElementById('novoCliEmail').value.trim();
+    const cpfCnpj = document.getElementById('novoCliCpfCnpj').value.trim();
+    const endereco = document.getElementById('novoCliEndereco').value.trim();
+    const observacao = document.getElementById('novoCliObs').value.trim();
+
+    if (editandoClienteId) {
+      const { error } = await sb.rpc('editar_cliente', { p_gestor_id: sessaoAtual.id, p_cliente_id: editandoClienteId, p_nome: nome, p_telefone: telefone, p_email: email, p_cpf_cnpj: cpfCnpj, p_endereco: endereco, p_observacao: observacao });
+      if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+      toast('Cliente atualizado com sucesso.');
+      cancelarEdicaoCliente();
+    } else {
+      const { error } = await sb.rpc('criar_cliente', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_telefone: telefone, p_email: email, p_cpf_cnpj: cpfCnpj, p_endereco: endereco, p_observacao: observacao });
+      if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
+      cancelarEdicaoCliente();
+      toast('Cliente cadastrado com sucesso.');
+    }
+    carregarClientes();
+  }
+
+  async function excluirCliente(id) {
+    const c = clientesCache.find(x => x.id === id);
+    if (!confirm(`Tem certeza que quer excluir o cliente "${c ? c.nome : ''}"?`)) return;
+    const { error } = await sb.rpc('excluir_cliente', { p_gestor_id: sessaoAtual.id, p_cliente_id: id });
+    if (error) { toast('Não foi possível excluir: ' + error.message, true); return; }
+    if (editandoClienteId === id) cancelarEdicaoCliente();
+    carregarClientes();
+  }
+
   // ---------- FORNECEDORES ----------
   let editandoFornecedorId = null;
   let fornecedoresCache = [];
@@ -1260,7 +1367,9 @@
       <div class="card flex items-center justify-between gap-2">
         <div>
           <div class="font-bold text-sm text-mcj-navy">${escapeHtml(f.nome)}</div>
-          <div class="text-xs text-slate-500">${escapeHtml(f.contato || '')}</div>
+          <div class="text-xs text-slate-500">${[f.telefone, f.email].filter(Boolean).map(escapeHtml).join(' · ')}</div>
+          ${f.cpf_cnpj ? `<div class="text-xs text-slate-500">${escapeHtml(f.cpf_cnpj)}</div>` : ''}
+          ${f.endereco ? `<div class="text-[11px] text-slate-400">${escapeHtml(f.endereco)}</div>` : ''}
           ${f.observacao ? `<div class="text-[11px] text-slate-400">${escapeHtml(f.observacao)}</div>` : ''}
         </div>
         <div class="flex items-center gap-1 shrink-0">
@@ -1275,7 +1384,10 @@
     if (!f) return;
     editandoFornecedorId = id;
     document.getElementById('novoFornNome').value = f.nome || '';
-    document.getElementById('novoFornContato').value = f.contato || '';
+    document.getElementById('novoFornTelefone').value = f.telefone || '';
+    document.getElementById('novoFornEmail').value = f.email || '';
+    document.getElementById('novoFornCpfCnpj').value = f.cpf_cnpj || '';
+    document.getElementById('novoFornEndereco').value = f.endereco || '';
     document.getElementById('novoFornObs').value = f.observacao || '';
     document.getElementById('fornecedorFormTitulo').innerHTML = '<i class="fa-solid fa-pen text-mcj-amber"></i> Editar fornecedor';
     document.getElementById('fornecedorCancelarBtn').classList.remove('hidden');
@@ -1285,7 +1397,10 @@
   function cancelarEdicaoFornecedor() {
     editandoFornecedorId = null;
     document.getElementById('novoFornNome').value = '';
-    document.getElementById('novoFornContato').value = '';
+    document.getElementById('novoFornTelefone').value = '';
+    document.getElementById('novoFornEmail').value = '';
+    document.getElementById('novoFornCpfCnpj').value = '';
+    document.getElementById('novoFornEndereco').value = '';
     document.getElementById('novoFornObs').value = '';
     document.getElementById('fornecedorFormTitulo').innerHTML = '<i class="fa-solid fa-plus text-mcj-amber"></i> Cadastrar fornecedor';
     document.getElementById('fornecedorCancelarBtn').classList.add('hidden');
@@ -1294,20 +1409,21 @@
   async function criarFornecedor() {
     const nome = document.getElementById('novoFornNome').value.trim();
     if (!nome) { toast('Informe o nome do fornecedor.'); return; }
-    const contato = document.getElementById('novoFornContato').value.trim();
+    const telefone = document.getElementById('novoFornTelefone').value.trim();
+    const email = document.getElementById('novoFornEmail').value.trim();
+    const cpfCnpj = document.getElementById('novoFornCpfCnpj').value.trim();
+    const endereco = document.getElementById('novoFornEndereco').value.trim();
     const observacao = document.getElementById('novoFornObs').value.trim();
 
     if (editandoFornecedorId) {
-      const { error } = await sb.rpc('editar_fornecedor', { p_gestor_id: sessaoAtual.id, p_fornecedor_id: editandoFornecedorId, p_nome: nome, p_contato: contato, p_observacao: observacao });
+      const { error } = await sb.rpc('editar_fornecedor', { p_gestor_id: sessaoAtual.id, p_fornecedor_id: editandoFornecedorId, p_nome: nome, p_telefone: telefone, p_email: email, p_cpf_cnpj: cpfCnpj, p_endereco: endereco, p_observacao: observacao });
       if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
       toast('Fornecedor atualizado com sucesso.');
       cancelarEdicaoFornecedor();
     } else {
-      const { error } = await sb.rpc('criar_fornecedor', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_contato: contato, p_observacao: observacao });
+      const { error } = await sb.rpc('criar_fornecedor', { p_gestor_id: sessaoAtual.id, p_nome: nome, p_telefone: telefone, p_email: email, p_cpf_cnpj: cpfCnpj, p_endereco: endereco, p_observacao: observacao });
       if (error) { toast('Erro ao salvar: ' + error.message, true); return; }
-      document.getElementById('novoFornNome').value = '';
-      document.getElementById('novoFornContato').value = '';
-      document.getElementById('novoFornObs').value = '';
+      cancelarEdicaoFornecedor();
       toast('Fornecedor cadastrado com sucesso.');
     }
     carregarFornecedores();
