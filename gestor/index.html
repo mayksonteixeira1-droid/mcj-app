@@ -1752,7 +1752,12 @@
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['css'] }
       }).from(area).outputPdf('blob');
-      const url = URL.createObjectURL(blob);
+      // Um Blob puro não carrega nome nenhum — por isso a aba/visualizador de
+      // PDF mostrava um UUID aleatório em vez de "Data_Cliente". Embrulhando
+      // o blob num File (que tem a propriedade "name"), o navegador passa a
+      // usar esse nome tanto no título da aba quanto ao salvar o arquivo.
+      const arquivo = new File([blob], nomeArquivo + '.pdf', { type: 'application/pdf' });
+      const url = URL.createObjectURL(arquivo);
       if (janela && !janela.closed) {
         janela.location.href = url;
       } else {
