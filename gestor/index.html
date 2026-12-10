@@ -1706,7 +1706,10 @@
     const hoje = new Date();
     const dataArquivo = [hoje.getDate(), hoje.getMonth() + 1, hoje.getFullYear()]
       .map(n => String(n).padStart(2, '0')).join('-');
-    const nomeArquivo = [...partesNome, dataArquivo]
+    // Nome do arquivo no formato Data_Cliente (data primeiro, depois o
+    // nome do cliente) — pedido do gestor para ficar mais fácil de
+    // organizar/ordenar os PDFs salvos.
+    const nomeArquivo = [dataArquivo, ...partesNome]
       .map(p => (p || '').trim())
       .filter(Boolean)
       .join('_')
@@ -1729,7 +1732,15 @@
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99998;';
     document.body.appendChild(overlay);
-    area.style.cssText = 'display:block;width:794px;padding:24px;background:#fff;';
+    // Sem largura fixa aqui (nada de width:794px): o html2pdf.js cria por
+    // conta própria um container interno já do tamanho certo (largura da
+    // página A4 menos as margens) e encaixa o #printArea dentro dele. Se a
+    // gente tivesse travado o #printArea em 794px, ele ficava mais largo do
+    // que esse container e o conteúdo (a tabela, com width:100%) saía
+    // cortado na borda direita — era isso que estava cortando o PDF.
+    // Deixando sem largura, o #printArea se ajusta ao container do
+    // html2pdf, com a tabela (width:100%) encolhendo junto, certinho.
+    area.style.cssText = 'display:block;padding:24px;background:#fff;';
     await new Promise(r => setTimeout(r, 50));
 
     try {
@@ -1842,7 +1853,7 @@
     await carregarOrcamentos();
 
     montarImpressaoOrcamento({ cliente, local, status, justificativa, itens, total });
-    await abrirPrintAreaComoPdf(janela, cliente, local);
+    await abrirPrintAreaComoPdf(janela, cliente);
   }
 
   // Abre direto o PDF de um orçamento já salvo (clique no card da lista) —
@@ -1861,7 +1872,7 @@
       cliente: o.cliente || '', local: o.local || '', status: o.status, justificativa: o.justificativa || '',
       itens, total: Number(o.valor_total) || 0
     });
-    await abrirPrintAreaComoPdf(janela, o.cliente, o.local);
+    await abrirPrintAreaComoPdf(janela, o.cliente);
   }
 
   // ---------- ORDENS DE SERVIÇO ----------
