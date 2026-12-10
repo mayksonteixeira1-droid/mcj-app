@@ -1752,17 +1752,29 @@
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['css'] }
       }).from(area).outputPdf('blob');
-      // Um Blob puro não carrega nome nenhum — por isso a aba/visualizador de
-      // PDF mostrava um UUID aleatório em vez de "Data_Cliente". Embrulhando
-      // o blob num File (que tem a propriedade "name"), o navegador passa a
-      // usar esse nome tanto no título da aba quanto ao salvar o arquivo.
-      const arquivo = new File([blob], nomeArquivo + '.pdf', { type: 'application/pdf' });
-      const url = URL.createObjectURL(arquivo);
+      const url = URL.createObjectURL(blob);
+
+      // Mostra o PDF na aba já aberta, para o gestor ver o conteúdo na hora...
       if (janela && !janela.closed) {
         janela.location.href = url;
       } else {
         window.open(url, '_blank');
       }
+
+      // ...e, por baixo dos panos, já salva uma cópia com o nome certo
+      // (Data_Cliente.pdf) na pasta de downloads. Isso é necessário porque o
+      // visualizador de PDF embutido do navegador IGNORA qualquer nome que a
+      // gente tente dar ao abrir um blob: URL direto numa aba — ele sempre
+      // mostra/sugere um código aleatório (confirmado testando: nem embrulhar
+      // o blob num File com "name" muda isso). O único jeito confiável de
+      // controlar o nome do arquivo é disparando esse download de verdade,
+      // com o mesmo truque de link+download já usado no MCJ Mobile.
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nomeArquivo + '.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     } catch (e) {
       console.error(e);
       toast('Não foi possível gerar o PDF: ' + (e.message || e), true);
