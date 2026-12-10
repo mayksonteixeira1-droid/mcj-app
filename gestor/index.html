@@ -1713,32 +1713,31 @@
       .replace(/[\\/:*?"<>|]+/g, '')
       .replace(/\s+/g, '_') || 'Documento';
 
-    // #printArea normalmente fica display:none (só aparece via @media print);
-    // para o html2canvas conseguir capturá-lo, ele precisa estar visível de
-    // verdade por um instante — aqui isso é feito fora da tela, então o
-    // gestor não vê nada piscar.
-    area.style.cssText = 'display:block;position:fixed;left:-99999px;top:0;width:794px;padding:24px;background:#fff;';
+    // #printArea normalmente fica display:none (só aparece via @media print).
+    // Duas tentativas anteriores não funcionaram: (1) deixar o elemento fora
+    // da tela (position:fixed;left:-99999px) e (2) position:fixed;top:0;left:0 —
+    // em ambas o html2pdf.js media a ÁREA DO CONTAINER que ele mesmo cria
+    // internamente para paginação (não o elemento em si) e, como o
+    // position:fixed escapa do fluxo normal do documento, esse container
+    // sempre media altura 0 e o PDF saía em branco (confirmado isolando
+    // html2pdf().toCanvas() num teste à parte). Correção: manter o
+    // #printArea no fluxo normal da página (sem position:fixed/absolute) —
+    // assim o container de paginação do html2pdf consegue medir a altura
+    // direito — e cobrir a tela toda com um overlay branco (esse sim
+    // position:fixed, por cima de tudo) pelo mesmo instante, para o gestor
+    // não ver o conteúdo cru aparecer no meio da página.
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99998;';
+    document.body.appendChild(overlay);
+    area.style.cssText = 'display:block;width:794px;padding:24px;background:#fff;';
     await new Promise(r => setTimeout(r, 50));
-
-    // Importante: sem indicar explicitamente a largura/altura/posição reais
-    // do elemento, o html2canvas (usado por html2pdf.js) captura a partir da
-    // janela/scroll do navegador em vez do próprio #printArea — que aqui fica
-    // fora da tela (left:-99999px) — e o PDF sai em branco. Mesmo problema já
-    // corrigido no MCJ Mobile; faltava aplicar aqui.
-    const renderWidth = area.scrollWidth;
-    const renderHeight = area.scrollHeight;
 
     try {
       const blob = await html2pdf().set({
         margin: [8, 8, 8, 8],
         filename: nomeArquivo + '.pdf',
         image: { type: 'jpeg', quality: 0.95 },
-        html2canvas: {
-          scale: 2, useCORS: true, backgroundColor: '#FFFFFF',
-          width: renderWidth, height: renderHeight,
-          windowWidth: renderWidth, windowHeight: renderHeight,
-          scrollX: 0, scrollY: 0, x: 0, y: 0
-        },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#FFFFFF', scrollX: 0, scrollY: 0 },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['css'] }
       }).from(area).outputPdf('blob');
@@ -1753,6 +1752,7 @@
       toast('Não foi possível gerar o PDF: ' + (e.message || e), true);
       if (janela && !janela.closed) janela.close();
     } finally {
+      overlay.remove();
       // Remove o estilo inline (em vez de só pôr display:none) para não
       // sobrepor permanentemente a regra @media print que #printArea usa no
       // fallback de impressão da OS (gerarPdfOS).
